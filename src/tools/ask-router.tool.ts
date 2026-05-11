@@ -195,6 +195,12 @@ export async function executeRouterTier(
     };
     if (candidate.backend === 'cursor' && isolated) {
       toolArgs.workspace = isolationMeta.worktreePath;
+      // New `wt` worktrees are not trusted in Cursor until `--trust` is passed; router isolation
+      // always targets that path, so default trust on for headless agent runs.
+      toolArgs.trust = true;
+      // Isolated runs use a dedicated worktree (not the caller's primary checkout). `--force`
+      // avoids interactive confirmation for file edits there; scope stays under `workspace`.
+      toolArgs.force = true;
     }
 
     try {
@@ -281,17 +287,17 @@ export const routerTierTools: UnifiedTool[] = [
   makeRouterTierTool(
     'Ask-Medium',
     'medium',
-    'Moderate ambiguity or multi-step implementation across several files; may need a stronger model or editor agent (Ring 2.6 1T, Gemini 3.1 Pro, Cursor Composer 2 on fallbacks).',
+    'Moderate ambiguity or multi-step implementation across several files; may need a stronger model or editor agent (Ring 2.6 1T, Gemini 3.1 Pro preview, Cursor Composer 2 on fallbacks).',
   ),
   makeRouterTierTool(
     'Ask-High',
     'high',
-    'High ambiguity, cross-cutting investigation, or unclear trade-offs (Gemini 3.1 Pro, then Cursor Composer 2 on quota fallback).',
+    'High ambiguity, cross-cutting investigation, or unclear trade-offs (Gemini 3.1 Pro preview, then Cursor Composer 2 on quota fallback).',
   ),
   makeRouterTierTool(
     'Ask-Crucial',
     'crucial',
-    'Extremely rare, highest-stakes routing only (production incidents, irreversible migrations, security or data-loss exposure). Deliberately heavy; avoid for normal work (Cursor GPT-5.5 low, then Gemini 3.1 Pro on quota fallback).',
+    'Extremely rare, highest-stakes routing only (production incidents, irreversible migrations, security or data-loss exposure). Deliberately heavy; avoid for normal work (Cursor GPT-5.5 low, then Gemini 3.1 Pro preview on quota fallback).',
   ),
   makeRouterTierTool(
     'Ask-Huge-Trivial',
@@ -301,12 +307,12 @@ export const routerTierTools: UnifiedTool[] = [
   makeRouterTierTool(
     'Ask-Huge-Medium',
     'huge-medium',
-    'Compaction- or loop-heavy medium-depth work across a very large footprint (Copilot GPT-5.4 mini xhigh, then Gemini 3.1 Pro on quota fallback).',
+    'Compaction- or loop-heavy medium-depth work across a very large footprint (Copilot GPT-5.4 mini xhigh, then Gemini 3.1 Pro preview on quota fallback).',
   ),
   makeRouterTierTool(
     'Ask-Huge-Hard',
     'huge-hard',
-    'Huge footprint plus deep ambiguity or coordinated high-risk changes needing sustained reasoning (Copilot GPT-5.2 Codex xhigh, then Gemini 3.1 Pro on quota fallback).',
+    'Huge footprint plus deep ambiguity or coordinated high-risk changes needing sustained reasoning (Copilot GPT-5.2 Codex xhigh, then Gemini 3.1 Pro preview on quota fallback).',
   ),
 ];
 

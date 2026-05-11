@@ -84,10 +84,10 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       model: 'opencode/ring-2.6-1t',
     },
     {
-      label: 'Gemini 3.1 Pro',
+      label: 'Gemini 3.1 Pro preview',
       toolName: 'Ask-Gemini',
       backend: 'gemini',
-      model: 'gemini-3.1-pro',
+      model: 'gemini-3.1-pro-preview',
     },
     {
       label: 'Cursor Composer 2',
@@ -98,10 +98,10 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
   ],
   high: [
     {
-      label: 'Gemini 3.1 Pro',
+      label: 'Gemini 3.1 Pro preview',
       toolName: 'Ask-Gemini',
       backend: 'gemini',
-      model: 'gemini-3.1-pro',
+      model: 'gemini-3.1-pro-preview',
     },
     {
       label: 'Cursor Composer 2',
@@ -118,10 +118,10 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       model: 'gpt-5.5-low',
     },
     {
-      label: 'Gemini 3.1 Pro',
+      label: 'Gemini 3.1 Pro preview',
       toolName: 'Ask-Gemini',
       backend: 'gemini',
-      model: 'gemini-3.1-pro',
+      model: 'gemini-3.1-pro-preview',
     },
   ],
   'huge-trivial': [
@@ -147,10 +147,10 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       extraArgs: { reasoningEffort: 'xhigh' },
     },
     {
-      label: 'Gemini 3.1 Pro',
+      label: 'Gemini 3.1 Pro preview',
       toolName: 'Ask-Gemini',
       backend: 'gemini',
-      model: 'gemini-3.1-pro',
+      model: 'gemini-3.1-pro-preview',
     },
   ],
   'huge-hard': [
@@ -162,10 +162,10 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       extraArgs: { reasoningEffort: 'xhigh' },
     },
     {
-      label: 'Gemini 3.1 Pro',
+      label: 'Gemini 3.1 Pro preview',
       toolName: 'Ask-Gemini',
       backend: 'gemini',
-      model: 'gemini-3.1-pro',
+      model: 'gemini-3.1-pro-preview',
     },
   ],
 };
