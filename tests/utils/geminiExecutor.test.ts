@@ -36,7 +36,7 @@ describe('geminiExecutor', () => {
 
     expect(executeCommand).toHaveBeenCalledWith(
       'gemini',
-      ['-m', 'gemini-2.5-pro', 'explain this code'],
+      ['-m', 'gemini-2.5-pro', '-p', 'explain this code'],
       undefined
     );
   });
@@ -46,7 +46,7 @@ describe('geminiExecutor', () => {
 
     const args = vi.mocked(executeCommand).mock.calls[0][1];
     // Prompt should be a bare string — quoting is handled by sanitizeArgForCmd in executeCommand
-    expect(args[2]).toBe('Respond with a brief greeting confirming connectivity');
+    expect(args[3]).toBe('Respond with a brief greeting confirming connectivity');
   });
 
   it('passes @ prompts without executor-level quoting', async () => {
@@ -54,8 +54,8 @@ describe('geminiExecutor', () => {
 
     const args = vi.mocked(executeCommand).mock.calls[0][1];
     // @ prompts must NOT be pre-wrapped in quotes — sanitizeArgForCmd handles quoting centrally
-    expect(args[2]).toBe('@src/index.ts explain this file');
-    expect(args[2]).not.toMatch(/^"/);
+    expect(args[3]).toBe('@src/index.ts explain this file');
+    expect(args[3]).not.toMatch(/^"/);
   });
 
   it('adds sandbox flag when enabled', async () => {
@@ -65,9 +65,29 @@ describe('geminiExecutor', () => {
     expect(args).toContain('-s');
   });
 
+  it('adds approval mode when provided', async () => {
+    await executeGeminiCLI('task', 'gemini-2.5-pro', false, false, 'yolo');
+
+    expect(executeCommand).toHaveBeenCalledWith(
+      'gemini',
+      ['-m', 'gemini-2.5-pro', '--approval-mode', 'yolo', '-p', 'task'],
+      undefined
+    );
+  });
+
+  it('adds skip trust when enabled', async () => {
+    await executeGeminiCLI('task', 'gemini-2.5-pro', false, false, 'yolo', true);
+
+    expect(executeCommand).toHaveBeenCalledWith(
+      'gemini',
+      ['-m', 'gemini-2.5-pro', '--approval-mode', 'yolo', '--skip-trust', '-p', 'task'],
+      undefined
+    );
+  });
+
   it('passes onProgress callback through', async () => {
     const onProgress = vi.fn();
-    await executeGeminiCLI('task', 'gemini-2.5-pro', false, false, { onProgress });
+    await executeGeminiCLI('task', 'gemini-2.5-pro', false, false, undefined, false, { onProgress });
 
     expect(executeCommand).toHaveBeenCalledWith(
       'gemini',

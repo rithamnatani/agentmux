@@ -56,6 +56,7 @@ export const CLI = {
     CODEX: "codex",
     CLAUDE: "claude",
     OPENCODE: "opencode",
+    CURSOR_AGENT: "cursor-agent",
     ECHO: "echo",
   },
   // Gemini command flags
@@ -63,6 +64,8 @@ export const CLI = {
     MODEL: "-m",
     SANDBOX: "-s",
     PROMPT: "-p",
+    APPROVAL_MODE: "--approval-mode",
+    SKIP_TRUST: "--skip-trust",
     HELP: "-help",
   },
   // Codex subcommands
@@ -96,6 +99,17 @@ export const CLI = {
     SESSION: "-s",
     HELP: "--help",
   },
+  // Cursor Agent flags
+  CURSOR_FLAGS: {
+    PRINT: "--print",
+    MODEL: "--model",
+    OUTPUT_FORMAT: "--output-format",
+    FORCE: "--force",
+    TRUST: "--trust",
+    WORKSPACE: "--workspace",
+    HELP: "--help",
+    LIST_MODELS: "--list-models",
+  },
   // OpenCode subcommands
   OPENCODE_SUBCOMMANDS: {
     RUN: "run",
@@ -120,6 +134,8 @@ export interface ToolArguments {
   message?: string; // For Ping tool -- Un-used.
 
   approvalPolicy?: string; // Codex approval policy
+  approvalMode?: string; // Gemini approval mode
+  skipTrust?: boolean | string; // Gemini trust override
   permissionMode?: string; // Claude permission mode
   maxBudgetUsd?: number; // Claude max spend
   systemPrompt?: string; // Claude system prompt override

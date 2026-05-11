@@ -12,12 +12,18 @@ export async function executeGeminiCLI(
   model: string,
   sandbox?: boolean,
   changeMode?: boolean,
+  approvalMode?: string,
+  skipTrust?: boolean,
   context?: ToolExecutionContext,
 ): Promise<string> {
   let prompt_processed = prompt;
   
+  if (prompt.includes('./') || prompt.includes('@./') || prompt.includes('@/') || / (directory|folder|root)\b/i.test(prompt)) {
+    prompt_processed += "\n\nNote: When referencing project roots or directories, recommend excluding common large or build directories (e.g., node_modules, .git, .venv, __pycache__, .pytest_cache, dist, build) unless explicitly needed.";
+  }
+
   if (changeMode) {
-    prompt_processed = prompt.replace(/file:(\S+)/g, '@$1');
+    prompt_processed = prompt_processed.replace(/file:(\S+)/g, '@$1');
     
     const changeModeInstructions = `
 [CHANGEMODE INSTRUCTIONS]
@@ -86,7 +92,13 @@ ${prompt_processed}
   if (sandbox) {
     args.push(CLI.FLAGS.SANDBOX);
   }
-  args.push(prompt_processed);
+  if (approvalMode && approvalMode !== 'default') {
+    args.push(CLI.FLAGS.APPROVAL_MODE, approvalMode);
+  }
+  if (skipTrust) {
+    args.push(CLI.FLAGS.SKIP_TRUST);
+  }
+  args.push(CLI.FLAGS.PROMPT, prompt_processed);
 
   return executeCommand(CLI.COMMANDS.GEMINI, args, context);
 }

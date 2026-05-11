@@ -2,13 +2,16 @@
 import { toolRegistry } from './registry.js';
 import { askGeminiTool } from './ask-gemini.tool.js';
 import {
-  geminiHelpTool, codexHelpTool, claudeHelpTool, opencodeHelpTool,
-  geminiListModelsTool, codexListModelsTool, claudeListModelsTool, opencodeListModelsTool,
+  geminiHelpTool, codexHelpTool, claudeHelpTool, opencodeHelpTool, cursorHelpTool,
+  geminiListModelsTool, codexListModelsTool, claudeListModelsTool, opencodeListModelsTool, cursorListModelsTool,
 } from './simple-tools.js';
 import { fetchChunkTool } from './fetch-chunk.tool.js';
 import { askCodexTool } from './ask-codex.tool.js';
 import { askClaudeTool } from './ask-claude.tool.js';
 import { askOpencodeTool } from './ask-opencode.tool.js';
+import { opencodeCopilotUsageTool } from './opencode-copilot-usage.tool.js';
+import { askCursorTool } from './ask-cursor.tool.js';
+import { getRunTool } from './get-run.tool.js';
 import { detectAvailableClis, CliAvailability } from '../utils/cliDetector.js';
 import { MultiCliConfig } from '../config.js';
 import type { Logger } from '../logger.js';
@@ -25,6 +28,8 @@ export async function initTools(
     config?.cliDetectTimeoutMs,
     config?.logger,
   );
+
+  toolRegistry.push(getRunTool);
 
   if (availability.gemini) {
     toolRegistry.push(
@@ -55,7 +60,16 @@ export async function initTools(
     toolRegistry.push(
       opencodeListModelsTool, // List-OpenCode-Models
       askOpencodeTool,        // Ask-OpenCode
+      opencodeCopilotUsageTool, // OpenCode-Copilot-Usage
       opencodeHelpTool,       // OpenCode-Help
+    );
+  }
+
+  if (availability.cursor) {
+    toolRegistry.push(
+      cursorListModelsTool, // List-Cursor-Models
+      askCursorTool,        // Ask-Cursor
+      cursorHelpTool,       // Cursor-Help
     );
   }
 

@@ -3,6 +3,7 @@ import { UnifiedTool } from './registry.js';
 import { executeCommand } from '../utils/commandExecutor.js';
 import { formatCatalog } from '../modelCatalog.js';
 import { getOpencodeClassifiedCatalog } from '../utils/opencodeCatalog.js';
+import { getCursorCommand } from '../utils/cursorCli.js';
 
 const helpArgsSchema = z.object({});
 
@@ -106,4 +107,27 @@ export const opencodeListModelsTool: UnifiedTool = {
   execute: async () => {
     return getOpencodeClassifiedCatalog();
   }
+};
+
+export const cursorHelpTool: UnifiedTool = {
+  name: "Cursor-Help",
+  description: "Receive help information from the Cursor Agent CLI",
+  zodSchema: helpArgsSchema,
+  prompt: {
+    description: "Receive help information from the Cursor Agent CLI",
+  },
+  category: 'cursor',
+  timeoutClass: 'help',
+  execute: async (_args, context) => executeCommand(getCursorCommand(), ["--help"], context),
+};
+
+export const cursorListModelsTool: UnifiedTool = {
+  name: "List-Cursor-Models",
+  description: "List available Cursor Agent models for this account. You MUST call this before Ask-Cursor to choose the right model. Models are dynamically discovered from Cursor Agent.",
+  zodSchema: noArgsSchema,
+  prompt: {
+    description: "List available Cursor Agent models",
+  },
+  category: 'cursor',
+  execute: async (_args, context) => executeCommand(getCursorCommand(), ["--list-models"], context),
 };

@@ -6,6 +6,10 @@ vi.mock('child_process', () => ({
   spawn: vi.fn(),
 }));
 
+vi.mock('fs', () => ({
+  existsSync: vi.fn(() => false),
+}));
+
 import { commandExists, detectAvailableClis } from '../../src/utils/cliDetector.js';
 
 function createMockChild() {
@@ -75,7 +79,7 @@ describe('cliDetector', () => {
       process.env.QA_NO_CLIS = 'true';
 
       const result = await detectAvailableClis();
-      expect(result).toEqual({ gemini: false, codex: false, claude: false, opencode: false });
+      expect(result).toEqual({ gemini: false, codex: false, claude: false, opencode: false, cursor: false });
       // spawn should not be called at all
       expect(spawn).not.toHaveBeenCalled();
     });
@@ -92,16 +96,17 @@ describe('cliDetector', () => {
       const promise = detectAvailableClis();
 
       // Wait for all spawns to be called
-      await vi.waitFor(() => expect(mocks.length).toBe(4));
+      await vi.waitFor(() => expect(mocks.length).toBe(5));
 
-      // gemini found, codex not found, claude found, opencode not found
+      // gemini found, codex not found, claude found, opencode not found, cursor not found
       mocks[0].emitClose(0); // gemini
       mocks[1].emitClose(1); // codex
       mocks[2].emitClose(0); // claude
       mocks[3].emitClose(1); // opencode
+      mocks[4].emitClose(1); // cursor
 
       const result = await promise;
-      expect(result).toEqual({ gemini: true, codex: false, claude: true, opencode: false });
+      expect(result).toEqual({ gemini: true, codex: false, claude: true, opencode: false, cursor: false });
     });
   });
 });

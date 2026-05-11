@@ -10,6 +10,8 @@ const askGeminiArgsSchema = z.object({
   prompt: z.string().min(1).describe("The question or task for Gemini. REQUIRED — MUST be a non-empty string. Gemini has filesystem access — use @ syntax to reference files (e.g., '@src/index.ts review this'). Do NOT pre-read or inline file contents — just describe the task and reference files with @."),
   model: z.string().min(1).describe("REQUIRED — you MUST first call List-Gemini-Models, review the available model families and their strengths, then select the best model for your task's scope and complexity. It's the law. Empty strings will be rejected."),
   sandbox: z.boolean().default(false).describe("Optional. Do NOT set unless explicitly needed. Run in sandbox mode (-s flag) for safely testing code changes in an isolated environment. Defaults to false."),
+  approvalMode: z.enum(['default', 'auto_edit', 'yolo', 'plan']).default('default').describe("Optional. Gemini CLI approval mode. Use 'yolo' only when the user explicitly wants Gemini to run tools or write files without confirmation. Defaults to 'default'."),
+  skipTrust: z.boolean().default(false).describe("Optional. Pass --skip-trust for headless runs in fresh or temporary directories. Use only when the user explicitly wants Gemini to operate in that workspace. Defaults to false."),
   changeMode: z.boolean().default(false).describe("Optional. Do NOT set unless explicitly needed. Return structured edit suggestions instead of plain text. Defaults to false."),
   chunkIndex: z.union([z.number(), z.string()]).optional().describe("Internal — do NOT set unless you received a chunked changeMode response. Which chunk to return (1-based)."),
   chunkCacheKey: z.string().optional().describe("Internal — do NOT set unless you received a chunked changeMode response. Cache key from a prior response for fetching subsequent chunks."),
@@ -26,7 +28,7 @@ export const askGeminiTool: UnifiedTool = {
   execution: { taskSupport: 'optional' },
   timeoutClass: 'ask',
   execute: async (args, context) => {
-    const { prompt, model, sandbox, changeMode, chunkIndex, chunkCacheKey } = args; if (!prompt?.trim()) { throw new Error(ERROR_MESSAGES.NO_PROMPT_PROVIDED); }
+    const { prompt, model, sandbox, approvalMode, skipTrust, changeMode, chunkIndex, chunkCacheKey } = args; if (!prompt?.trim()) { throw new Error(ERROR_MESSAGES.NO_PROMPT_PROVIDED); }
   
     if (changeMode && chunkIndex && chunkCacheKey) {
       return processChangeModeOutput(
@@ -42,6 +44,8 @@ export const askGeminiTool: UnifiedTool = {
       model as string,
       !!sandbox,
       !!changeMode,
+      approvalMode as string | undefined,
+      !!skipTrust,
       context
     );
     
