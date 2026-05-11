@@ -12,6 +12,7 @@ import { askOpencodeTool } from './ask-opencode.tool.js';
 import { opencodeCopilotUsageTool } from './opencode-copilot-usage.tool.js';
 import { askCursorTool } from './ask-cursor.tool.js';
 import { getRunTool } from './get-run.tool.js';
+import { askSubagentTool, hasAnyRouterBackend, routerTierTools } from './ask-router.tool.js';
 import { detectAvailableClis, CliAvailability } from '../utils/cliDetector.js';
 import { MultiCliConfig } from '../config.js';
 import type { Logger } from '../logger.js';
@@ -70,6 +71,13 @@ export async function initTools(
       cursorListModelsTool, // List-Cursor-Models
       askCursorTool,        // Ask-Cursor
       cursorHelpTool,       // Cursor-Help
+    );
+  }
+
+  if (hasAnyRouterBackend()) {
+    toolRegistry.push(
+      askSubagentTool,
+      ...routerTierTools,
     );
   }
 

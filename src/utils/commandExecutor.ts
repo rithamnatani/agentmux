@@ -245,6 +245,7 @@ export async function executeCommand(
     cwd,
     env,
     logger,
+    allowNoStdoutOnSuccess,
   } = options;
   const runId = randomUUID();
 
@@ -513,7 +514,7 @@ export async function executeCommand(
 
       if (code === 0) {
         const output = stdout.trim();
-        if (output || !stderr.trim()) {
+        if (output || !stderr.trim() || allowNoStdoutOnSuccess) {
           logger?.info("command_completed", {
             runId,
             command,

@@ -176,6 +176,19 @@ describe('commandExecutor', () => {
     await expect(promise).rejects.toThrow('Model not found: invalid/model');
   });
 
+  it('resolves with empty string when exit 0, stdout empty, stderr has content, and allowNoStdoutOnSuccess', async () => {
+    const mock = createMockProcess();
+    vi.mocked(spawn).mockReturnValue(mock.proc as any);
+
+    const promise = executeCommand('wt', ['-C', '/repo', 'switch', '--yes'], {
+      allowNoStdoutOnSuccess: true,
+    });
+    mock.emitStderr('switched to branch (informational on stderr)\n');
+    mock.emitClose(0);
+
+    await expect(promise).resolves.toBe('');
+  });
+
   it('resolves with empty string when exit 0 and both stdout and stderr are empty', async () => {
     const mock = createMockProcess();
     vi.mocked(spawn).mockReturnValue(mock.proc as any);

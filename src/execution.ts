@@ -8,6 +8,11 @@ export interface ToolExecutionContext {
   onProgress?: (newOutput: string) => void;
   timeoutMs?: number;
   killGraceMs?: number;
+  /**
+   * When true, exit code 0 is treated as success even if stdout is empty while stderr has content.
+   * Used for CLIs like `wt switch` that may print only to stderr on success.
+   */
+  allowNoStdoutOnSuccess?: boolean;
   cwd?: string;
   projectRoots?: ListRootsResult['roots'];
   env?: NodeJS.ProcessEnv;

@@ -33,6 +33,9 @@ describe('initTools', () => {
     expect(names).toContain('Get-Run');
     expect(names).toContain('List-Gemini-Models');
     expect(names).toContain('Ask-Gemini');
+    expect(names).toContain('Ask-Subagent');
+    expect(names).toContain('Ask-Default');
+    expect(names).toContain('Ask-High');
     expect(names).toContain('Fetch-Chunk');
     expect(names).toContain('Gemini-Help');
     // Should NOT have codex or claude tools
@@ -54,6 +57,7 @@ describe('initTools', () => {
     expect(names).toContain('List-Codex-Models');
     expect(names).toContain('Ask-Codex');
     expect(names).toContain('Codex-Help');
+    expect(names).not.toContain('Ask-Subagent');
     expect(names).not.toContain('Ask-Gemini');
     expect(names).not.toContain('Ask-Claude');
     expect(names).not.toContain('Ask-OpenCode');
@@ -72,6 +76,7 @@ describe('initTools', () => {
     expect(names).toContain('List-Claude-Models');
     expect(names).toContain('Ask-Claude');
     expect(names).toContain('Claude-Help');
+    expect(names).not.toContain('Ask-Subagent');
     expect(names).not.toContain('Ask-Gemini');
     expect(names).not.toContain('Ask-Codex');
     expect(names).not.toContain('Ask-OpenCode');
@@ -89,6 +94,8 @@ describe('initTools', () => {
     expect(names).toContain('Get-Run');
     expect(names).toContain('List-OpenCode-Models');
     expect(names).toContain('Ask-OpenCode');
+    expect(names).toContain('Ask-Subagent');
+    expect(names).toContain('Ask-Huge-Hard');
     expect(names).toContain('OpenCode-Copilot-Usage');
     expect(names).toContain('OpenCode-Help');
     expect(names).not.toContain('Ask-Gemini');
@@ -108,6 +115,7 @@ describe('initTools', () => {
     expect(names).toContain('Get-Run');
     expect(names).toContain('List-Cursor-Models');
     expect(names).toContain('Ask-Cursor');
+    expect(names).toContain('Ask-Subagent');
     expect(names).toContain('Cursor-Help');
     expect(names).not.toContain('Ask-Gemini');
     expect(names).not.toContain('Ask-Codex');
@@ -127,6 +135,8 @@ describe('initTools', () => {
     expect(names).toContain('Ask-Gemini');
     expect(names).toContain('Ask-Codex');
     expect(names).toContain('Ask-Cursor');
+    expect(names).toContain('Ask-Subagent');
+    expect(names).toContain('Ask-Crucial');
     expect(names).not.toContain('Ask-Claude');
     expect(names).not.toContain('Ask-OpenCode');
   });
