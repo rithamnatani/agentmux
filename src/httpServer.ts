@@ -52,7 +52,7 @@ function validateHttpConfig(config: MultiCliConfig): void {
 
   if (!config.httpAuthToken?.trim()) {
     throw new Error(
-      'HTTP auth token is required in HTTP mode. Set MULTICLI_HTTP_AUTH_TOKEN or install the managed service first.',
+      'HTTP auth token is required in HTTP mode. Set AGENTMUX_HTTP_AUTH_TOKEN or install the managed service first.',
     );
   }
 }
@@ -149,7 +149,7 @@ export async function startHttpServer(
     filePath: config.logPath,
     fileLevel: config.logLevel,
     stderrLevel: config.stderrLogLevel,
-    bindings: { component: 'multicli' },
+    bindings: { component: 'agentmux' },
   }),
   runtime?: MultiCliRuntime,
 ): Promise<MultiCliHttpServer> {

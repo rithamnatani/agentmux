@@ -10,7 +10,7 @@ interface CacheEntry {
   promptHash: string;
 }
 
-const CACHE_DIR = path.join(os.tmpdir(), 'multicli-chunks');
+const CACHE_DIR = path.join(os.tmpdir(), 'agentmux-chunks');
 const CACHE_TTL = 10 * 60 * 1000;
 const MAX_CACHE_FILES = 50;
 

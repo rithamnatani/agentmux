@@ -38,7 +38,7 @@ export function resolveEntrypointPath(): string {
 
   const existingCandidate = candidates.find((candidate) => existsSync(candidate));
   if (!existingCandidate) {
-    throw new Error(`Unable to locate a runnable Multi-CLI entrypoint. Tried: ${candidates.join(', ')}`);
+    throw new Error(`Unable to locate a runnable AgentMux entrypoint. Tried: ${candidates.join(', ')}`);
   }
 
   return existingCandidate;
@@ -54,7 +54,7 @@ export function resolveBootstrapPath(): string {
 
   const existingCandidate = candidates.find((candidate) => existsSync(candidate));
   if (!existingCandidate) {
-    throw new Error(`Unable to locate the Multi-CLI service bootstrap. Tried: ${candidates.join(', ')}`);
+    throw new Error(`Unable to locate the AgentMux service bootstrap. Tried: ${candidates.join(', ')}`);
   }
 
   return existingCandidate;
@@ -72,7 +72,7 @@ export function resolveServiceRuntime(): {
 
   if (isTransientRuntimePath(nodePath) || isTransientRuntimePath(bootstrapPath) || isTransientRuntimePath(entrypointPath)) {
     throw new Error(
-      'Service install cannot use a transient npx runtime. Install Multi-CLI globally or run it from a stable local checkout first.',
+      'Service install cannot use a transient npx runtime. Install AgentMux globally or run it from a stable local checkout first.',
     );
   }
 
@@ -105,16 +105,16 @@ export function buildServiceEnvFileContents(
   currentEnv: NodeJS.ProcessEnv = process.env,
 ): string {
   const managedEntries: Record<string, string> = {
-    MULTICLI_TRANSPORT: 'http',
-    MULTICLI_HTTP_HOST: manifest.transport.host,
-    MULTICLI_HTTP_PORT: String(manifest.transport.port),
-    MULTICLI_HTTP_PATH: manifest.transport.path,
-    MULTICLI_HTTP_AUTH_TOKEN: manifest.transport.token,
-    MULTICLI_LOG_PATH: manifest.paths.logFile,
-    MULTICLI_SERVICE_ROOT_DIR: manifest.paths.root,
-    MULTICLI_SERVICE_LOG_PATH: manifest.paths.logFile,
-    MULTICLI_SERVICE_ENV_PATH: manifest.paths.envFile,
-    MULTICLI_SERVICE_MANIFEST_PATH: manifest.paths.manifest,
+    AGENTMUX_TRANSPORT: 'http',
+    AGENTMUX_HTTP_HOST: manifest.transport.host,
+    AGENTMUX_HTTP_PORT: String(manifest.transport.port),
+    AGENTMUX_HTTP_PATH: manifest.transport.path,
+    AGENTMUX_HTTP_AUTH_TOKEN: manifest.transport.token,
+    AGENTMUX_LOG_PATH: manifest.paths.logFile,
+    AGENTMUX_SERVICE_ROOT_DIR: manifest.paths.root,
+    AGENTMUX_SERVICE_LOG_PATH: manifest.paths.logFile,
+    AGENTMUX_SERVICE_ENV_PATH: manifest.paths.envFile,
+    AGENTMUX_SERVICE_MANIFEST_PATH: manifest.paths.manifest,
   };
 
   const envEntries: Record<string, string> = {};

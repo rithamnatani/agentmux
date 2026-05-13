@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const FAKE_TMPDIR = '/tmp/fake';
-const FAKE_CACHE_DIR = path.join(FAKE_TMPDIR, 'multicli-chunks');
+const FAKE_CACHE_DIR = path.join(FAKE_TMPDIR, 'agentmux-chunks');
 
 // Mock fs and os before importing the module under test.
 // os.tmpdir() must return a value immediately because chunkCache.ts

@@ -11,16 +11,16 @@ function getDefaultServiceRootDir(
 ): string {
   switch (platform) {
     case 'darwin':
-      return path.join(os.homedir(), 'Library', 'Application Support', 'MultiCLI');
+      return path.join(os.homedir(), 'Library', 'Application Support', 'AgentMux');
     case 'win32':
       return path.join(
         env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'),
-        'MultiCLI',
+        'AgentMux',
       );
     default:
       return path.join(
         env.XDG_CONFIG_HOME ?? path.join(os.homedir(), '.config'),
-        'multicli',
+        'agentmux',
       );
   }
 }
@@ -64,7 +64,7 @@ const DEFAULTS: MultiCliConfig = {
   httpPath: '/mcp',
   httpAuthToken: undefined,
   httpSessionIdleMs: 30 * 60 * 1000,
-  logPath: path.join(os.homedir(), '.multicli', 'logs', 'multicli.log'),
+  logPath: path.join(os.homedir(), '.agentmux', 'logs', 'agentmux.log'),
   logLevel: 'debug',
   stderrLogLevel: 'error',
   serviceRootDir: getDefaultServiceRootDir(),
@@ -148,51 +148,51 @@ function normalizeHttpPath(value: string | undefined, fallback: string): string 
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): MultiCliConfig {
   const serviceRootDir = parseString(
-    env.MULTICLI_SERVICE_ROOT_DIR,
+    env.AGENTMUX_SERVICE_ROOT_DIR,
     DEFAULTS.serviceRootDir,
   );
 
   return {
-    transport: parseTransport(env.MULTICLI_TRANSPORT, DEFAULTS.transport),
-    askTimeoutMs: parsePositiveInt(env.MULTICLI_ASK_TIMEOUT_MS, DEFAULTS.askTimeoutMs),
-    helpTimeoutMs: parsePositiveInt(env.MULTICLI_HELP_TIMEOUT_MS, DEFAULTS.helpTimeoutMs),
-    cliDetectTimeoutMs: parsePositiveInt(env.MULTICLI_CLI_DETECT_TIMEOUT_MS, DEFAULTS.cliDetectTimeoutMs),
-    killGraceMs: parsePositiveInt(env.MULTICLI_KILL_GRACE_MS, DEFAULTS.killGraceMs),
-    taskTtlMs: parsePositiveInt(env.MULTICLI_TASK_TTL_MS, DEFAULTS.taskTtlMs),
-    taskPollIntervalMs: parsePositiveInt(env.MULTICLI_TASK_POLL_INTERVAL_MS, DEFAULTS.taskPollIntervalMs),
+    transport: parseTransport(env.AGENTMUX_TRANSPORT, DEFAULTS.transport),
+    askTimeoutMs: parsePositiveInt(env.AGENTMUX_ASK_TIMEOUT_MS, DEFAULTS.askTimeoutMs),
+    helpTimeoutMs: parsePositiveInt(env.AGENTMUX_HELP_TIMEOUT_MS, DEFAULTS.helpTimeoutMs),
+    cliDetectTimeoutMs: parsePositiveInt(env.AGENTMUX_CLI_DETECT_TIMEOUT_MS, DEFAULTS.cliDetectTimeoutMs),
+    killGraceMs: parsePositiveInt(env.AGENTMUX_KILL_GRACE_MS, DEFAULTS.killGraceMs),
+    taskTtlMs: parsePositiveInt(env.AGENTMUX_TASK_TTL_MS, DEFAULTS.taskTtlMs),
+    taskPollIntervalMs: parsePositiveInt(env.AGENTMUX_TASK_POLL_INTERVAL_MS, DEFAULTS.taskPollIntervalMs),
     progressIdleHeartbeatMs: parsePositiveInt(
-      env.MULTICLI_PROGRESS_IDLE_HEARTBEAT_MS,
+      env.AGENTMUX_PROGRESS_IDLE_HEARTBEAT_MS,
       DEFAULTS.progressIdleHeartbeatMs,
     ),
     progressThrottleMs: parsePositiveInt(
-      env.MULTICLI_PROGRESS_THROTTLE_MS,
+      env.AGENTMUX_PROGRESS_THROTTLE_MS,
       DEFAULTS.progressThrottleMs,
     ),
-    httpHost: parseString(env.MULTICLI_HTTP_HOST, DEFAULTS.httpHost),
-    httpPort: parsePositiveInt(env.MULTICLI_HTTP_PORT, DEFAULTS.httpPort),
-    httpPath: normalizeHttpPath(env.MULTICLI_HTTP_PATH, DEFAULTS.httpPath),
-    httpAuthToken: env.MULTICLI_HTTP_AUTH_TOKEN?.trim() || DEFAULTS.httpAuthToken,
+    httpHost: parseString(env.AGENTMUX_HTTP_HOST, DEFAULTS.httpHost),
+    httpPort: parsePositiveInt(env.AGENTMUX_HTTP_PORT, DEFAULTS.httpPort),
+    httpPath: normalizeHttpPath(env.AGENTMUX_HTTP_PATH, DEFAULTS.httpPath),
+    httpAuthToken: env.AGENTMUX_HTTP_AUTH_TOKEN?.trim() || DEFAULTS.httpAuthToken,
     httpSessionIdleMs: parsePositiveInt(
-      env.MULTICLI_HTTP_SESSION_IDLE_MS,
+      env.AGENTMUX_HTTP_SESSION_IDLE_MS,
       DEFAULTS.httpSessionIdleMs,
     ),
-    logPath: parseString(env.MULTICLI_LOG_PATH, DEFAULTS.logPath),
-    logLevel: parseLogLevel(env.MULTICLI_LOG_LEVEL, DEFAULTS.logLevel),
+    logPath: parseString(env.AGENTMUX_LOG_PATH, DEFAULTS.logPath),
+    logLevel: parseLogLevel(env.AGENTMUX_LOG_LEVEL, DEFAULTS.logLevel),
     stderrLogLevel: parseStderrLogLevel(
-      env.MULTICLI_STDERR_LOG_LEVEL,
+      env.AGENTMUX_STDERR_LOG_LEVEL,
       DEFAULTS.stderrLogLevel,
     ),
     serviceRootDir,
     serviceLogPath: parseString(
-      env.MULTICLI_SERVICE_LOG_PATH,
+      env.AGENTMUX_SERVICE_LOG_PATH,
       path.join(serviceRootDir, 'logs', 'service.log'),
     ),
     serviceEnvPath: parseString(
-      env.MULTICLI_SERVICE_ENV_PATH,
+      env.AGENTMUX_SERVICE_ENV_PATH,
       path.join(serviceRootDir, 'env'),
     ),
     serviceManifestPath: parseString(
-      env.MULTICLI_SERVICE_MANIFEST_PATH ?? env.MULTICLI_SERVICE_RUNTIME_PATH,
+      env.AGENTMUX_SERVICE_MANIFEST_PATH ?? env.AGENTMUX_SERVICE_RUNTIME_PATH,
       path.join(serviceRootDir, 'manifest.json'),
     ),
   };

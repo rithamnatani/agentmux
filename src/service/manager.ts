@@ -57,7 +57,7 @@ function writeTextFile(filePath: string, contents: string, mode?: number) {
 function loadManifest(config: MultiCliConfig): ServiceManifest {
   const manifestPath = config.serviceManifestPath;
   if (!existsSync(manifestPath)) {
-    throw new Error(`Multi-CLI service is not installed. Missing manifest at ${manifestPath}`);
+    throw new Error(`AgentMux service is not installed. Missing manifest at ${manifestPath}`);
   }
 
   return JSON.parse(readFileSync(manifestPath, 'utf8')) as ServiceManifest;
@@ -99,7 +99,7 @@ async function waitForHealth(manifest: ServiceManifest, logger: Logger) {
 async function configureClaude(manifest: ServiceManifest, logger: Logger) {
   await runBestEffort(
     'claude',
-    ['mcp', 'remove', '--scope', 'user', 'Multi-CLI'],
+    ['mcp', 'remove', '--scope', 'user', 'AgentMux'],
     logger,
   );
 
@@ -112,7 +112,7 @@ async function configureClaude(manifest: ServiceManifest, logger: Logger) {
       'user',
       '--transport',
       'http',
-      'Multi-CLI',
+      'AgentMux',
       manifest.transport.url,
       '--header',
       `Authorization: Bearer ${manifest.transport.token}`,
@@ -137,7 +137,7 @@ async function inspectClaudeConfig(
   try {
     const output = await executeCommand(
       'claude',
-      ['mcp', 'get', 'Multi-CLI'],
+      ['mcp', 'get', 'AgentMux'],
       { logger },
     );
 
@@ -339,7 +339,7 @@ export async function handleServiceCommand(
         serviceLogger.child({ component: 'cliDetector' }),
       );
       if (!Object.values(availability).some(Boolean)) {
-        throw new Error('Cannot install the Multi-CLI service because no supported backend CLIs were detected on PATH.');
+        throw new Error('Cannot install the AgentMux service because no supported backend CLIs were detected on PATH.');
       }
 
       const manifest = await installService(config, serviceLogger, {
@@ -347,13 +347,13 @@ export async function handleServiceCommand(
       });
       process.stdout.write(
         [
-          `Installed Multi-CLI service (${manifest.serviceKind}).`,
+          `Installed AgentMux service (${manifest.serviceKind}).`,
           `Service URL: ${manifest.transport.url}`,
           `Health URL: ${manifest.transport.healthUrl}`,
           `Launcher: ${manifest.paths.launcher}`,
           configureClaudeFlag
             ? 'Claude Code configuration updated.'
-            : 'Run `multicli service refresh --configure-claude` or configure Claude manually if needed.',
+            : 'Run `agentmux service refresh --configure-claude` or configure Claude manually if needed.',
         ].join('\n') + '\n',
       );
       return;
@@ -363,7 +363,7 @@ export async function handleServiceCommand(
         configureClaude: configureClaudeFlag,
         preserveToken: true,
       });
-      process.stdout.write(`Refreshed Multi-CLI service at ${manifest.transport.url}\n`);
+      process.stdout.write(`Refreshed AgentMux service at ${manifest.transport.url}\n`);
       return;
     }
     case 'uninstall': {
@@ -371,26 +371,26 @@ export async function handleServiceCommand(
       const claudeConfig = await inspectClaudeConfig(manifest, serviceLogger);
       await unregisterService(manifest, serviceLogger);
       if (claudeConfig.matchesManagedService) {
-        await runBestEffort('claude', ['mcp', 'remove', '--scope', 'user', 'Multi-CLI'], serviceLogger);
+        await runBestEffort('claude', ['mcp', 'remove', '--scope', 'user', 'AgentMux'], serviceLogger);
       }
       try {
         unlinkSync(manifest.paths.serviceDefinition);
       } catch {}
       rmSync(manifest.paths.root, { recursive: true, force: true });
-      process.stdout.write('Uninstalled Multi-CLI service.\n');
+      process.stdout.write('Uninstalled AgentMux service.\n');
       return;
     }
     case 'start': {
       const manifest = loadManifest(config);
       await registerService(manifest, serviceLogger);
       await waitForHealth(manifest, serviceLogger);
-      process.stdout.write(`Started Multi-CLI service at ${manifest.transport.url}\n`);
+      process.stdout.write(`Started AgentMux service at ${manifest.transport.url}\n`);
       return;
     }
     case 'stop': {
       const manifest = loadManifest(config);
       await unregisterService(manifest, serviceLogger);
-      process.stdout.write('Stopped Multi-CLI service.\n');
+      process.stdout.write('Stopped AgentMux service.\n');
       return;
     }
     case 'restart': {
@@ -398,7 +398,7 @@ export async function handleServiceCommand(
       await unregisterService(manifest, serviceLogger);
       await registerService(manifest, serviceLogger);
       await waitForHealth(manifest, serviceLogger);
-      process.stdout.write(`Restarted Multi-CLI service at ${manifest.transport.url}\n`);
+      process.stdout.write(`Restarted AgentMux service at ${manifest.transport.url}\n`);
       return;
     }
     case 'status': {
@@ -426,7 +426,7 @@ export async function handleServiceCommand(
 
       process.stdout.write(
         [
-          'Multi-CLI Doctor',
+          'AgentMux Doctor',
           `service kind: ${manifest.serviceKind}`,
           `service url: ${manifest.transport.url}`,
           `health: ${health}`,

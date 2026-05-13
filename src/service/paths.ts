@@ -4,12 +4,12 @@ import path from 'node:path';
 import type { MultiCliConfig } from '../config.js';
 import type { ServiceKind, ServicePaths } from './types.js';
 
-export const SERVICE_LABEL = 'com.osanoai.multicli';
-export const SYSTEMD_UNIT_NAME = 'multicli.service';
-export const WINDOWS_TASK_NAME = 'MultiCLI';
+export const SERVICE_LABEL = 'com.rithamnatani.agentmux';
+export const SYSTEMD_UNIT_NAME = 'agentmux.service';
+export const WINDOWS_TASK_NAME = 'AgentMux';
 
 export function getMulticliDir(): string {
-  return path.join(os.homedir(), '.multicli');
+  return path.join(os.homedir(), '.agentmux');
 }
 
 export function getRunsDir(): string {
@@ -42,7 +42,7 @@ export function getServicePaths(
         root,
         manifest: config.serviceManifestPath,
         envFile: config.serviceEnvPath,
-        launcher: path.join(root, 'Multi-CLI.sh'),
+        launcher: path.join(root, 'AgentMux.sh'),
         serviceDefinition: path.join(
           os.homedir(),
           'Library',

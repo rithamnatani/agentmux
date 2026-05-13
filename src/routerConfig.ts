@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import type { ToolArguments } from './constants.js';
 
 export type RouterTier =
@@ -11,7 +13,7 @@ export type RouterTier =
   | 'huge-medium'
   | 'huge-hard';
 
-export type RouterBackend = 'gemini' | 'opencode' | 'cursor';
+export type RouterBackend = 'gemini' | 'opencode' | 'cursor' | 'codex';
 
 export interface RouterCandidate {
   label: string;
@@ -42,10 +44,11 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       model: 'gemini-3.1-flash-lite-preview',
     },
     {
-      label: 'Copilot GPT-5 mini',
+      label: 'Copilot GPT-5 mini xhigh',
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
       model: 'github-copilot/gpt-5-mini',
+      extraArgs: { variant: 'xhigh' },
     },
   ],
   trivial: [
@@ -56,10 +59,11 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       model: 'gemini-3.1-flash-lite-preview',
     },
     {
-      label: 'Copilot GPT-5 mini',
+      label: 'Copilot GPT-5 mini xhigh',
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
       model: 'github-copilot/gpt-5-mini',
+      extraArgs: { variant: 'xhigh' },
     },
   ],
   low: [
@@ -70,10 +74,11 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       model: 'gemini-3-flash-preview',
     },
     {
-      label: 'Copilot GPT-5 mini',
+      label: 'Copilot GPT-5 mini xhigh',
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
       model: 'github-copilot/gpt-5-mini',
+      extraArgs: { variant: 'xhigh' },
     },
   ],
   medium: [
@@ -81,7 +86,7 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       label: 'Ring 2.6 1T',
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
-      model: 'opencode/ring-2.6-1t',
+      model: 'opencode/ring-2.6-1t-free',
     },
     {
       label: 'Gemini 3.1 Pro preview',
@@ -90,10 +95,10 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       model: 'gemini-3.1-pro-preview',
     },
     {
-      label: 'Cursor Composer 2',
-      toolName: 'Ask-Cursor',
-      backend: 'cursor',
-      model: 'composer-2',
+      label: 'Codex GPT-5.4 mini medium',
+      toolName: 'Ask-Codex',
+      backend: 'codex',
+      model: 'gpt-5.4-mini-medium',
     },
   ],
   high: [
@@ -112,9 +117,9 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
   ],
   crucial: [
     {
-      label: 'Cursor GPT-5.5 low',
-      toolName: 'Ask-Cursor',
-      backend: 'cursor',
+      label: 'Codex GPT-5.5 low',
+      toolName: 'Ask-Codex',
+      backend: 'codex',
       model: 'gpt-5.5-low',
     },
     {
@@ -126,10 +131,11 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
   ],
   'huge-trivial': [
     {
-      label: 'Copilot GPT-5 mini',
+      label: 'Copilot GPT-5 mini xhigh',
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
       model: 'github-copilot/gpt-5-mini',
+      extraArgs: { variant: 'xhigh' },
     },
     {
       label: 'Gemini Flash Lite',
@@ -144,7 +150,7 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
       model: 'github-copilot/gpt-5.4-mini',
-      extraArgs: { reasoningEffort: 'xhigh' },
+      extraArgs: { variant: 'xhigh' },
     },
     {
       label: 'Gemini 3.1 Pro preview',
@@ -159,7 +165,7 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
       toolName: 'Ask-OpenCode',
       backend: 'opencode',
       model: 'github-copilot/gpt-5.2-codex',
-      extraArgs: { reasoningEffort: 'xhigh' },
+      extraArgs: { variant: 'xhigh' },
     },
     {
       label: 'Gemini 3.1 Pro preview',
@@ -169,3 +175,51 @@ export const ROUTER_TIERS: Record<RouterTier, RouterCandidate[]> = {
     },
   ],
 };
+
+function isRouterTier(value: string): value is RouterTier {
+  return ROUTER_TIER_ORDER.includes(value as RouterTier);
+}
+
+function isRouterCandidate(value: unknown): value is RouterCandidate {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<RouterCandidate>;
+  return (
+    typeof candidate.label === 'string' &&
+    typeof candidate.toolName === 'string' &&
+    typeof candidate.backend === 'string' &&
+    ['gemini', 'opencode', 'cursor', 'codex'].includes(candidate.backend) &&
+    typeof candidate.model === 'string' &&
+    (candidate.extraArgs === undefined || (typeof candidate.extraArgs === 'object' && candidate.extraArgs !== null))
+  );
+}
+
+function parseRouterTierOverrides(configPath: string): Partial<Record<RouterTier, RouterCandidate[]>> {
+  const parsed = JSON.parse(readFileSync(configPath, 'utf-8')) as unknown;
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('router config must be a JSON object keyed by tier name');
+  }
+
+  const overrides: Partial<Record<RouterTier, RouterCandidate[]>> = {};
+  for (const [tier, candidates] of Object.entries(parsed)) {
+    if (!isRouterTier(tier)) {
+      throw new Error(`router config contains unknown tier "${tier}"`);
+    }
+    if (!Array.isArray(candidates) || !candidates.every(isRouterCandidate)) {
+      throw new Error(`router config tier "${tier}" must be an array of router candidates`);
+    }
+    overrides[tier] = candidates;
+  }
+  return overrides;
+}
+
+export function getRouterTiers(env: NodeJS.ProcessEnv = process.env): Record<RouterTier, RouterCandidate[]> {
+  const configPath = env.AGENTMUX_ROUTER_CONFIG?.trim();
+  if (!configPath) {
+    return ROUTER_TIERS;
+  }
+
+  return {
+    ...ROUTER_TIERS,
+    ...parseRouterTierOverrides(configPath),
+  };
+}

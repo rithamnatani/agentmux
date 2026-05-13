@@ -41,7 +41,7 @@ describe('opencodeCatalog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env = { ...originalEnv };
-    delete process.env.MULTICLI_CACHE_DIR;
+    delete process.env.AGENTMUX_CACHE_DIR;
   });
 
   afterEach(() => {
@@ -229,17 +229,17 @@ describe('opencodeCatalog', () => {
   });
 
   describe('getCacheDir', () => {
-    it('uses MULTICLI_CACHE_DIR env var when set', () => {
-      process.env.MULTICLI_CACHE_DIR = '/custom/cache';
+    it('uses AGENTMUX_CACHE_DIR env var when set', () => {
+      process.env.AGENTMUX_CACHE_DIR = '/custom/cache';
       expect(getCacheDir()).toBe('/custom/cache');
     });
 
     it('uses Library/Caches on darwin', () => {
-      delete process.env.MULTICLI_CACHE_DIR;
+      delete process.env.AGENTMUX_CACHE_DIR;
       vi.mocked(platform).mockReturnValue('darwin');
       vi.mocked(homedir).mockReturnValue('/Users/testuser');
       const dir = getCacheDir();
-      expect(dir).toBe('/Users/testuser/Library/Caches/osanoai');
+      expect(dir).toBe('/Users/testuser/Library/Caches/agentmux');
     });
   });
 
@@ -284,7 +284,7 @@ describe('opencodeCatalog', () => {
 
       expect(mkdir).toHaveBeenCalledWith(expect.any(String), { recursive: true });
       expect(writeFile).toHaveBeenCalledWith(
-        expect.stringContaining('multicli-opencode.json'),
+        expect.stringContaining('agentmux-opencode.json'),
         JSON.stringify(cache, null, 2),
         'utf-8',
       );

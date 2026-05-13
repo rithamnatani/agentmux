@@ -21,7 +21,7 @@ import {
 } from '../src/service/renderers.js';
 
 function createConfig(overrides: Partial<MultiCliConfig> = {}): MultiCliConfig {
-  const serviceRootDir = path.join(os.tmpdir(), 'multicli-service-test');
+  const serviceRootDir = path.join(os.tmpdir(), 'agentmux-service-test');
 
   return {
     transport: 'http',
@@ -38,7 +38,7 @@ function createConfig(overrides: Partial<MultiCliConfig> = {}): MultiCliConfig {
     httpPath: '/mcp',
     httpAuthToken: 'token',
     httpSessionIdleMs: 60_000,
-    logPath: path.join(serviceRootDir, 'multicli.log'),
+    logPath: path.join(serviceRootDir, 'agentmux.log'),
     logLevel: 'debug',
     stderrLogLevel: 'silent',
     serviceRootDir,
@@ -67,7 +67,7 @@ describe('service paths', () => {
   it('uses a recognizable launcher filename on macOS', () => {
     const config = createConfig();
 
-    expect(path.basename(getServicePaths(config, 'darwin').launcher)).toBe('Multi-CLI.sh');
+    expect(path.basename(getServicePaths(config, 'darwin').launcher)).toBe('AgentMux.sh');
     expect(path.basename(getServicePaths(config, 'linux').launcher)).toBe('launcher.sh');
   });
 });
@@ -82,7 +82,7 @@ describe('service runtime', () => {
     expect(manifest.runtime.bootstrapPath).toContain('bootstrap.');
   });
 
-  it('renders a JSON env file with PATH and managed Multi-CLI variables', () => {
+  it('renders a JSON env file with PATH and managed AgentMux variables', () => {
     const manifest = createServiceManifest(createConfig(), 'token-value', 'darwin');
     const contents = buildServiceEnvFileContents(manifest, {
       PATH: '/usr/local/bin:/usr/bin',
@@ -93,21 +93,21 @@ describe('service runtime', () => {
 
     expect(parsed.PATH).toBe('/usr/local/bin:/usr/bin');
     expect(parsed.OPENAI_API_KEY).toBe('secret');
-    expect(parsed.MULTICLI_TRANSPORT).toBe('http');
-    expect(parsed.MULTICLI_HTTP_AUTH_TOKEN).toBe('token-value');
-    expect(parsed.MULTICLI_LOG_PATH).toBe(manifest.paths.logFile);
-    expect(parsed.MULTICLI_SERVICE_MANIFEST_PATH).toBe(manifest.paths.manifest);
-    expect(parsed.MULTICLI_SERVICE_RUNTIME_PATH).toBeUndefined();
+    expect(parsed.AGENTMUX_TRANSPORT).toBe('http');
+    expect(parsed.AGENTMUX_HTTP_AUTH_TOKEN).toBe('token-value');
+    expect(parsed.AGENTMUX_LOG_PATH).toBe(manifest.paths.logFile);
+    expect(parsed.AGENTMUX_SERVICE_MANIFEST_PATH).toBe(manifest.paths.manifest);
+    expect(parsed.AGENTMUX_SERVICE_RUNTIME_PATH).toBeUndefined();
   });
 
   it('loads the JSON env file into process environment entries', () => {
-    const envFile = path.join(os.tmpdir(), `multicli-service-env-${process.pid}.json`);
-    writeFileSync(envFile, JSON.stringify({ PATH: '/tmp/bin', MULTICLI_HTTP_AUTH_TOKEN: 'token-value' }), 'utf8');
+    const envFile = path.join(os.tmpdir(), `agentmux-service-env-${process.pid}.json`);
+    writeFileSync(envFile, JSON.stringify({ PATH: '/tmp/bin', AGENTMUX_HTTP_AUTH_TOKEN: 'token-value' }), 'utf8');
 
     try {
       const env = loadServiceEnvironment(envFile, {});
       expect(env.PATH).toBe('/tmp/bin');
-      expect(env.MULTICLI_HTTP_AUTH_TOKEN).toBe('token-value');
+      expect(env.AGENTMUX_HTTP_AUTH_TOKEN).toBe('token-value');
     } finally {
       rmSync(envFile, { force: true });
     }
@@ -150,7 +150,7 @@ describe('service manager', () => {
     const manifest = createServiceManifest(createConfig(), 'token-value', 'darwin');
 
     const matchingOutput = [
-      'Multi-CLI:',
+      'AgentMux:',
       '  Scope: User config (available in all your projects)',
       '  Status: ✓ Connected',
       '  Type: http',
@@ -160,12 +160,12 @@ describe('service manager', () => {
     ].join('\n');
 
     const stdioOutput = [
-      'Multi-CLI:',
+      'AgentMux:',
       '  Scope: User config (available in all your projects)',
       '  Status: ✓ Connected',
       '  Type: stdio',
       '  Command: node',
-      '  Args: /Users/arlogilbert/Repos/multicli/dist/index.js',
+      '  Args: /Users/arlogilbert/Repos/agentmux/dist/index.js',
     ].join('\n');
 
     expect(isMatchingClaudeConfigOutput(matchingOutput, manifest)).toBe(true);

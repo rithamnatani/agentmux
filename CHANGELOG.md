@@ -1,4 +1,4 @@
-# @osanoai/multicli
+# @rithamnatani/agentmux
 
 ## 1.5.6
 

@@ -20,7 +20,7 @@ export interface EnsureWtWorktreeParams {
 const WT_CMD = 'wt';
 
 function generatedRouterBranch(): string {
-  return `multicli-router-${randomBytes(6).toString('hex')}`;
+  return `agentmux-router-${randomBytes(6).toString('hex')}`;
 }
 
 export function formatRouterIsolationPreamble(meta: { worktreePath: string; branch: string }): string {

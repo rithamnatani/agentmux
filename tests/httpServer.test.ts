@@ -61,7 +61,7 @@ const canBindLoopback = await new Promise<boolean>((resolve) => {
 
 async function createHttpConfig(): Promise<MultiCliConfig> {
   const port = await findAvailablePort();
-  const serviceRootDir = path.join(os.tmpdir(), `multicli-http-${process.pid}-${port}`);
+  const serviceRootDir = path.join(os.tmpdir(), `agentmux-http-${process.pid}-${port}`);
 
   return {
     transport: 'http',
@@ -78,7 +78,7 @@ async function createHttpConfig(): Promise<MultiCliConfig> {
     httpPath: '/mcp',
     httpAuthToken: 'test-token',
     httpSessionIdleMs: 60_000,
-    logPath: path.join(serviceRootDir, 'multicli.log'),
+    logPath: path.join(serviceRootDir, 'agentmux.log'),
     logLevel: 'debug',
     stderrLogLevel: 'silent',
     serviceRootDir,

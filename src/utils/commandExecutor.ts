@@ -123,7 +123,8 @@ async function recordRun(
   errorType: CommandErrorType | undefined,
   exitCode: number | null | undefined,
   stdout: string,
-  stderr: string
+  stderr: string,
+  pid?: number,
 ) {
   try {
     const runsDir = getRunsDir();
@@ -136,6 +137,8 @@ async function recordRun(
       args: redactArgsForLogging(args),
       cwd: cwd || process.cwd(),
       status,
+      running: status === "running",
+      pid,
       error_type: errorType,
       exit_code: exitCode,
       stdout_tail: tail(stdout, 1000),
@@ -285,6 +288,7 @@ export async function executeCommand(
     let terminationStarted = false;
     let stdoutChunkCount = 0;
     let stderrChunkCount = 0;
+    let lastRunSnapshotAt = 0;
 
     logger?.info("command_spawned", {
       runId,
@@ -293,6 +297,17 @@ export async function executeCommand(
       cwd,
       pid: childProcess.pid,
     });
+
+    const writeRunningSnapshot = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastRunSnapshotAt < 2000) {
+        return;
+      }
+      lastRunSnapshotAt = now;
+      void recordRun(runId, command, args, cwd, "running", undefined, undefined, stdout, stderr, childProcess.pid);
+    };
+
+    writeRunningSnapshot(true);
 
     const clearRequestTimer = () => {
       if (timeoutId) clearTimeout(timeoutId);
@@ -307,7 +322,11 @@ export async function executeCommand(
       clearRequestTimer();
       signal?.removeEventListener("abort", abortListener);
 
-      const status = error ? "failed" : "success";
+      const status = error instanceof CommandExecutionError
+        ? error.kind
+        : error
+          ? "failed"
+          : "success";
       let errorType: CommandErrorType | undefined;
       if (error instanceof CommandExecutionError) {
         errorType = mapKindToErrorType(error.kind, stderr, stdout);
@@ -315,7 +334,7 @@ export async function executeCommand(
         errorType = "FAILED";
       }
 
-      void recordRun(runId, command, args, cwd, status, errorType, exitCode, stdout, stderr);
+      void recordRun(runId, command, args, cwd, status, errorType, exitCode, stdout, stderr, childProcess.pid);
 
       if (error) reject(error);
       else resolve(output ?? "");
@@ -427,6 +446,7 @@ export async function executeCommand(
         lastReportedLength = stdout.length;
         onProgress(newContent);
       }
+      writeRunningSnapshot();
     });
 
     childProcess.stderr?.on("data", (data) => {
@@ -462,6 +482,7 @@ export async function executeCommand(
           ),
         );
       }
+      writeRunningSnapshot();
     });
 
     childProcess.on("error", (error) => {

@@ -9,14 +9,14 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 RESET='\033[0m'
 
-PACKAGE="@osanoai/multicli@latest"
-SERVER_NAME="Multi-CLI"
-GLOBAL_PACKAGE="@osanoai/multicli@latest"
-GLOBAL_MULTICLI_ENTRY=""
+PACKAGE="@rithamnatani/agentmux@latest"
+SERVER_NAME="AgentMux"
+GLOBAL_PACKAGE="@rithamnatani/agentmux@latest"
+GLOBAL_AGENTMUX_ENTRY=""
 GLOBAL_INSTALL_READY=false
 
 echo ""
-echo -e "${CYAN}${BOLD}  Multi-CLI MCP Installer${RESET}"
+echo -e "${CYAN}${BOLD}  AgentMux MCP Installer${RESET}"
 echo -e "${CYAN}  Bridging Claude, Gemini, Codex, and OpenCode${RESET}"
 echo ""
 
@@ -31,7 +31,7 @@ command -v gemini   &>/dev/null && GEMINI_FOUND=true
 command -v codex    &>/dev/null && CODEX_FOUND=true
 command -v opencode &>/dev/null && OPENCODE_FOUND=true
 
-install_global_multicli() {
+install_global_agentmux() {
   if $GLOBAL_INSTALL_READY; then
     return 0
   fi
@@ -41,7 +41,7 @@ install_global_multicli() {
     return 1
   fi
 
-  echo -e "  ${CYAN}→ Installing stable Multi-CLI runtime for Claude Code...${RESET}"
+  echo -e "  ${CYAN}→ Installing stable AgentMux runtime for Claude Code...${RESET}"
   if ! npm install -g "$GLOBAL_PACKAGE" >/dev/null 2>&1; then
     return 1
   fi
@@ -52,8 +52,8 @@ install_global_multicli() {
     return 1
   fi
 
-  GLOBAL_MULTICLI_ENTRY="$npm_root/@osanoai/multicli/dist/index.js"
-  if [ ! -f "$GLOBAL_MULTICLI_ENTRY" ]; then
+  GLOBAL_AGENTMUX_ENTRY="$npm_root/@rithamnatani/agentmux/dist/index.js"
+  if [ ! -f "$GLOBAL_AGENTMUX_ENTRY" ]; then
     return 1
   fi
 
@@ -71,7 +71,7 @@ $OPENCODE_FOUND && ((FOUND_COUNT++)) || true
 if [ "$FOUND_COUNT" -eq 0 ]; then
   echo -e "${RED}${BOLD}Error: No supported AI CLIs found on your PATH.${RESET}"
   echo ""
-  echo "Multi-CLI requires at least one of the following to be installed:"
+  echo "AgentMux requires at least one of the following to be installed:"
   echo "  • Claude Code  →  npm install -g @anthropic-ai/claude-code"
   echo "  • Gemini CLI   →  npm install -g @google/gemini-cli"
   echo "  • Codex CLI    →  npm install -g @openai/codex"
@@ -88,7 +88,7 @@ FAILED=()
 
 if $CLAUDE_FOUND; then
   echo -e "  ${CYAN}→ Installing for Claude Code...${RESET}"
-  if install_global_multicli && node "$GLOBAL_MULTICLI_ENTRY" service install --configure-claude >/dev/null 2>&1; then
+  if install_global_agentmux && node "$GLOBAL_AGENTMUX_ENTRY" service install --configure-claude >/dev/null 2>&1; then
     INSTALLED+=("Claude Code")
   else
     FAILED+=("Claude Code")
@@ -120,7 +120,7 @@ if $OPENCODE_FOUND; then
   mkdir -p "$OPENCODE_CONFIG_DIR"
 
   # Build the MCP entry we want to add
-  MCP_ENTRY='{"type":"local","command":["npx","-y","@osanoai/multicli@latest"]}'
+  MCP_ENTRY='{"type":"local","command":["npx","-y","@rithamnatani/agentmux@latest"]}'
 
   if [ -f "$OPENCODE_CONFIG" ]; then
     # Config exists — merge our MCP server into it using node (already required)
@@ -156,8 +156,8 @@ if [ "${#FAILED[@]}" -gt 0 ]; then
   if [[ " ${FAILED[*]} " == *" Claude Code "* ]]; then
     echo ""
     echo "  Claude Code manual fallback:"
-    echo "    npm install -g @osanoai/multicli"
-    echo "    multicli service install --configure-claude"
+    echo "    npm install -g @rithamnatani/agentmux"
+    echo "    agentmux service install --configure-claude"
   fi
   echo ""
 fi
@@ -170,12 +170,12 @@ if [ "${#INSTALLED[@]}" -eq 0 ]; then
   exit 1
 fi
 
-# Success — warn if only one CLI was found (Multi-CLI needs multi)
+# Success — warn if only one CLI was found (AgentMux needs multi)
 if [ "$FOUND_COUNT" -eq 1 ]; then
   echo -e "${GREEN}${BOLD}  Installed for: ${INSTALLED[0]}${RESET}"
   echo ""
   echo -e "${YELLOW}${BOLD}  ⚠  Warning: only one AI CLI detected.${RESET}"
-  echo -e "${YELLOW}  Multi-CLI is a collaboration tool — it bridges multiple AIs together.${RESET}"
+  echo -e "${YELLOW}  AgentMux is a collaboration tool — it bridges multiple AIs together.${RESET}"
   echo -e "${YELLOW}  With only ${INSTALLED[0]} installed, there may be nothing to bridge to yet.${RESET}"
   echo ""
   echo "  Install at least one more CLI to unlock cross-model collaboration:"
@@ -185,7 +185,7 @@ if [ "$FOUND_COUNT" -eq 1 ]; then
   $OPENCODE_FOUND || echo "    • OpenCode     →  curl -fsSL https://opencode.ai/install | bash"
   echo ""
 else
-  echo -e "${GREEN}${BOLD}  Multi-CLI installed successfully!${RESET}"
+  echo -e "${GREEN}${BOLD}  AgentMux installed successfully!${RESET}"
   echo ""
   echo -e "  Installed for:"
   for cli in "${INSTALLED[@]}"; do

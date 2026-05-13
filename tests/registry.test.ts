@@ -23,6 +23,7 @@ function makeTool(overrides: Partial<UnifiedTool> = {}): UnifiedTool {
     category: overrides.category ?? 'utility',
     prompt: overrides.prompt,
     execution: overrides.execution,
+    timeoutClass: overrides.timeoutClass,
   };
 }
 
@@ -82,6 +83,31 @@ describe('registry', () => {
 
       const defs = getToolDefinitions();
       expect(defs[0].execution).toEqual({ taskSupport: 'optional' });
+    });
+
+    it('advertises taskSupport required for Cursor on long-running Ask tools', () => {
+      const tool = makeTool({
+        name: 'Ask-Claude',
+        execution: { taskSupport: 'optional' },
+        timeoutClass: 'ask',
+      });
+      toolRegistry.push(tool);
+
+      const defs = getToolDefinitions(undefined, 'Cursor');
+      expect(defs[0].execution).toEqual({ taskSupport: 'required' });
+    });
+
+    it('does not upgrade optional execution for non-Cursor MCP clients', () => {
+      const tool = makeTool({
+        name: 'Ask-Claude',
+        execution: { taskSupport: 'optional' },
+        timeoutClass: 'ask',
+      });
+      toolRegistry.push(tool);
+
+      expect(getToolDefinitions(undefined, 'codex-mcp-client')[0].execution).toEqual({
+        taskSupport: 'optional',
+      });
     });
 
     it('adds openWorldHint annotation to Ask-* tools', () => {

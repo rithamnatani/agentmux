@@ -43,6 +43,7 @@ import {
 } from "./tools/index.js";
 import { importantReadNowTool } from './tools/important-read-now.tool.js';
 import { filterToolsForClient, isToolBlockedForClient } from './clientFilter.js';
+import { prefersAutomaticToolTasks } from './taskClientPolicy.js';
 import { CommandExecutionError } from "./utils/commandExecutor.js";
 import type { CliAvailability } from "./utils/cliDetector.js";
 
@@ -159,7 +160,7 @@ export async function createServerRuntime(
     filePath: config.logPath,
     fileLevel: config.logLevel,
     stderrLevel: config.stderrLogLevel,
-    bindings: { component: 'multicli' },
+    bindings: { component: 'agentmux' },
   }),
 ): Promise<MultiCliRuntime> {
   const logger = rootLogger.child({ component: 'serverRuntime' });
@@ -384,7 +385,7 @@ export async function createServerApp(
     filePath: config.logPath,
     fileLevel: config.logLevel,
     stderrLevel: config.stderrLogLevel,
-    bindings: { component: 'multicli' },
+    bindings: { component: 'agentmux' },
   }),
   options: CreateServerAppOptions = {},
 ): Promise<MultiCliServerApp> {
@@ -403,7 +404,7 @@ export async function createServerApp(
 
   const server = new Server(
     {
-      name: "Multi-CLI",
+      name: "AgentMux",
       version: process.env.npm_package_version || "1.5.0",
     },
     {
@@ -525,6 +526,7 @@ export async function createServerApp(
       requestId: extra.requestId,
       taskId,
       logger: requestLogger,
+      clientName: sessionContext.clientName,
     };
 
     const tool = getTool(toolName);
@@ -542,9 +544,9 @@ export async function createServerApp(
       visibleToolNames: visible.map((tool) => tool.name),
     });
     if (visible.length === 0) {
-      return { tools: getToolDefinitions([importantReadNowTool]) as unknown as Tool[] };
+      return { tools: getToolDefinitions([importantReadNowTool], connectedClientName) as unknown as Tool[] };
     }
-    return { tools: getToolDefinitions(visible) as unknown as Tool[] };
+    return { tools: getToolDefinitions(visible, connectedClientName) as unknown as Tool[] };
   });
 
   server.setRequestHandler(CallToolRequestSchema, async (
@@ -577,15 +579,20 @@ export async function createServerApp(
     });
     const progressReporter = createProgressReporter(server, requestLogger, config, progressToken, toolName);
     const taskParams = (request.params as { task?: { ttl?: number | null; pollInterval?: number } }).task;
+    const useExplicitTask = taskParams != null;
+    const useAutoTask =
+      !useExplicitTask && prefersAutomaticToolTasks(connectedClientName) && supportsTaskExecution(toolName);
+    const effectiveTaskParams = taskParams ?? (useAutoTask ? {} : undefined);
 
     requestLogger.info('tool_request_started', {
-      task: !!taskParams,
-      taskParams,
+      task: !!effectiveTaskParams,
+      taskParams: effectiveTaskParams,
+      autoTask: useAutoTask,
       progressToken,
       arguments: validatedArgs,
     });
 
-    if (taskParams) {
+    if (effectiveTaskParams !== undefined) {
       if (!supportsTaskExecution(toolName)) {
         throw new McpError(
           ErrorCode.MethodNotFound,
@@ -601,8 +608,8 @@ export async function createServerApp(
       }
 
       const task = await extra.taskStore.createTask({
-        ttl: taskParams.ttl ?? config.taskTtlMs,
-        pollInterval: taskParams.pollInterval ?? config.taskPollIntervalMs,
+        ttl: effectiveTaskParams.ttl ?? config.taskTtlMs,
+        pollInterval: effectiveTaskParams.pollInterval ?? config.taskPollIntervalMs,
       });
 
       const controller = new AbortController();
@@ -631,11 +638,12 @@ export async function createServerApp(
         requestId: extra.requestId,
         taskId: task.taskId,
         logger: taskLogger,
+        clientName: sessionContext.clientName,
       };
 
       requestLogger.info('task_created', {
         taskId: task.taskId,
-        taskParams,
+        taskParams: effectiveTaskParams,
       });
 
       void (async () => {
@@ -795,7 +803,7 @@ export async function startServer(
     filePath: config.logPath,
     fileLevel: config.logLevel,
     stderrLevel: config.stderrLogLevel,
-    bindings: { component: 'multicli' },
+    bindings: { component: 'agentmux' },
   }),
 ): Promise<MultiCliServerApp> {
   const logger = rootLogger.child({ component: 'startServer' });

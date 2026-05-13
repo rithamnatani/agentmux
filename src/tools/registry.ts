@@ -3,6 +3,7 @@ import { Tool, Prompt } from "@modelcontextprotocol/sdk/types.js"; // Each tool 
 import { ToolArguments } from "../constants.js";
 import { z, ZodError } from "zod";
 import { ToolExecutionContext, ToolTimeoutClass } from "../execution.js";
+import { shouldAdvertiseTaskRequiredForListTools } from "../taskClientPolicy.js";
 
 export interface UnifiedTool {
   name: string;
@@ -31,7 +32,7 @@ export function toolExists(toolName: string): boolean {
 export function getTool(toolName: string): UnifiedTool | undefined {
   return toolRegistry.find(t => t.name === toolName);
 }
-export function getToolDefinitions(subset?: UnifiedTool[]): Tool[] { // get Tool definitions from registry
+export function getToolDefinitions(subset?: UnifiedTool[], mcpClientName?: string): Tool[] { // get Tool definitions from registry
   return (subset ?? toolRegistry).map(tool => {
     const jsonSchema = z.toJSONSchema(tool.zodSchema) as any;
     const inputSchema: Tool['inputSchema'] = {
@@ -48,11 +49,16 @@ export function getToolDefinitions(subset?: UnifiedTool[]): Tool[] { // get Tool
       annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
     }
 
+    const execution =
+      shouldAdvertiseTaskRequiredForListTools(mcpClientName, tool)
+        ? { taskSupport: 'required' as const }
+        : tool.execution;
+
     return {
       name: tool.name,
       description: tool.description,
       inputSchema,
-      ...(tool.execution && { execution: tool.execution }),
+      ...(execution && { execution }),
       ...(annotations && { annotations }),
     };
   });

@@ -10,11 +10,14 @@ const CLIENT_EXCLUSIONS: Record<string, UnifiedTool['category']> = {
   'codex-mcp-client':       'codex',
   'gemini-cli-mcp-client':  'gemini',
   'opencode':               'opencode',
+  /** Cursor Agent MCP (`clientInfo.name` from initialize). */
+  'Cursor':                 'cursor',
+  'cursor':                 'cursor',
 };
 
 export function getExcludedCategory(clientName: string | undefined): UnifiedTool['category'] | undefined {
   if (!clientName) return undefined;
-  return CLIENT_EXCLUSIONS[clientName];
+  return CLIENT_EXCLUSIONS[clientName] ?? CLIENT_EXCLUSIONS[clientName.toLowerCase()];
 }
 
 export function filterToolsForClient(tools: UnifiedTool[], clientName: string | undefined): UnifiedTool[] {

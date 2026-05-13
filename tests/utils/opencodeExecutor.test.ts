@@ -38,6 +38,32 @@ describe('opencodeExecutor', () => {
     );
   });
 
+  it('passes model variant when provided', async () => {
+    vi.mocked(executeCommand).mockResolvedValue('done');
+    const onProgress = vi.fn();
+
+    await executeOpencodeCLI('test prompt', 'github-copilot/gpt-5.4-mini', 'xhigh', { onProgress });
+
+    expect(executeCommand).toHaveBeenCalledWith(
+      'opencode',
+      ['run', 'test prompt', '-m', 'github-copilot/gpt-5.4-mini', '--variant', 'xhigh'],
+      { onProgress },
+    );
+  });
+
+  it('supports context as the third argument for existing callers', async () => {
+    vi.mocked(executeCommand).mockResolvedValue('done');
+    const onProgress = vi.fn();
+
+    await executeOpencodeCLI('test prompt', 'opencode/gpt-5-nano', { onProgress });
+
+    expect(executeCommand).toHaveBeenCalledWith(
+      'opencode',
+      ['run', 'test prompt', '-m', 'opencode/gpt-5-nano'],
+      { onProgress },
+    );
+  });
+
   it('propagates errors from executeCommand', async () => {
     vi.mocked(executeCommand).mockRejectedValue(new Error('Command failed with exit code 1: model not found'));
 

@@ -1,8 +1,8 @@
-# TESTS.md — Multi-CLI Verification Suite
+# TESTS.md — AgentMux Verification Suite
 
 ## Purpose
 
-These tests verify that the **Multi-CLI** MCP server behaves correctly: tools are registered, requests succeed, errors are graceful, and client-based filtering works. Tests target **application behavior**, not the quality of AI-generated responses.
+These tests verify that the **AgentMux** MCP server behaves correctly: tools are registered, requests succeed, errors are graceful, and client-based filtering works. Tests target **application behavior**, not the quality of AI-generated responses.
 
 ### Conventions
 
@@ -12,7 +12,7 @@ These tests verify that the **Multi-CLI** MCP server behaves correctly: tools ar
 
 ### Who Runs These Tests
 
-Any AI agent connected to Multi-CLI via MCP. The bootstrap section below lets the agent discover which backends are visible and set up variables used by every test.
+Any AI agent connected to AgentMux via MCP. The bootstrap section below lets the agent discover which backends are visible and set up variables used by every test.
 
 ---
 
@@ -34,7 +34,7 @@ Group tools by their name prefix. The three possible prefixes are:
 | `codex-` | Codex CLI |
 | `claude-` | Claude CLI |
 
-You should see tools from exactly **two** of these three prefixes. The missing prefix is your own backend (Multi-CLI hides your own tools from you).
+You should see tools from exactly **two** of these three prefixes. The missing prefix is your own backend (AgentMux hides your own tools from you).
 
 ### Step 3 — Assign variables
 
@@ -248,7 +248,7 @@ You should now have: Backend A, Backend B, Hidden Backend, Model A, Model B, and
 
 ### Test 5.1 — Simple prompt (Backend A)
 
-**Steps**: Call `{Backend A}ask` with `{ "prompt": "Reply with exactly: MULTICLI_TEST_OK", "model": "{Model A}" }`.
+**Steps**: Call `{Backend A}ask` with `{ "prompt": "Reply with exactly: AGENTMUX_TEST_OK", "model": "{Model A}" }`.
 
 **Expected**: Response contains text content. The response prefix should match the backend's status message pattern (e.g., "Gemini response:", "Codex response:", or "Claude response:").
 

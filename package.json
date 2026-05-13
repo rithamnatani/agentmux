@@ -1,11 +1,11 @@
 {
-  "name": "@osanoai/multicli",
+  "name": "@rithamnatani/agentmux",
   "version": "1.5.39",
-  "description": "MCP server for Multiple CLI coding agent integration (Claude + Gemini + Codex)",
+  "description": "MCP server for orchestrating multiple AI coding CLIs as subagents",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "multicli": "dist/index.js"
+    "agentmux": "dist/index.js"
   },
   "scripts": {
     "build": "tsc && cp -f src/modelCatalog.generated.json dist/ 2>/dev/null || true",
@@ -25,20 +25,22 @@
     "gemini",
     "codex",
     "claude",
+    "subagent",
+    "orchestration",
     "cli",
     "coding",
     "agent",
     "llm"
   ],
-  "author": "arlogilbert",
+  "author": "Claude, Codex, and Gemini",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/osanoai/multicli.git"
+    "url": "git+https://github.com/rithamnatani/agentmux.git"
   },
   "bugs": {
-    "url": "https://github.com/osanoai/multicli/issues"
+    "url": "https://github.com/rithamnatani/agentmux/issues"
   },
-  "homepage": "https://github.com/osanoai/multicli#readme",
+  "homepage": "https://github.com/rithamnatani/agentmux#readme",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -65,7 +67,6 @@
     "picomatch": "^4.0.4"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   }
 }

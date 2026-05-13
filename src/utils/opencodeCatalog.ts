@@ -23,23 +23,23 @@ export interface OpencodeCacheFile {
 // ── Cache location ───────────────────────────────────────────────────────────
 
 export function getCacheDir(): string {
-  if (process.env.MULTICLI_CACHE_DIR) {
-    return process.env.MULTICLI_CACHE_DIR;
+  if (process.env.AGENTMUX_CACHE_DIR) {
+    return process.env.AGENTMUX_CACHE_DIR;
   }
 
   const os = platform();
   if (os === 'darwin') {
-    return join(homedir(), 'Library', 'Caches', 'osanoai');
+    return join(homedir(), 'Library', 'Caches', 'agentmux');
   }
   if (os === 'win32') {
-    return join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'osanoai');
+    return join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'agentmux');
   }
   // Linux / other: XDG_CACHE_HOME or ~/.cache
-  return join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'osanoai');
+  return join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'agentmux');
 }
 
 export function getCachePath(): string {
-  return join(getCacheDir(), 'multicli-opencode.json');
+  return join(getCacheDir(), 'agentmux-opencode.json');
 }
 
 // ── Model discovery ──────────────────────────────────────────────────────────

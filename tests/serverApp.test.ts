@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { z } from 'zod';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { CallToolResultSchema, CreateTaskResultSchema } from '@modelcontextprotocol/sdk/types.js';
 
 vi.mock('../src/utils/cliDetector.js', () => ({
   detectAvailableClis: vi.fn(),
@@ -34,10 +35,24 @@ const TEST_CONFIG: MultiCliConfig = {
   taskPollIntervalMs: 5,
   progressIdleHeartbeatMs: 25,
   progressThrottleMs: 1,
-  logPath: path.join(os.tmpdir(), `multicli-server-app-${process.pid}.log`),
+  logPath: path.join(os.tmpdir(), `agentmux-server-app-${process.pid}.log`),
   logLevel: 'debug',
   stderrLogLevel: 'silent',
 };
+
+const CallOrCreateTaskResultSchema = z.union([CallToolResultSchema, CreateTaskResultSchema]);
+
+const CURSOR_LIKE_TASK_CAPABILITIES = {
+  tasks: {
+    list: {},
+    cancel: {},
+    requests: {
+      tools: {
+        call: {},
+      },
+    },
+  },
+} as const;
 
 async function createConnectedPair(options?: CreateServerAppOptions) {
   vi.mocked(detectAvailableClis).mockResolvedValue({
@@ -58,6 +73,32 @@ async function createConnectedPair(options?: CreateServerAppOptions) {
           cancel: {},
         },
       },
+    },
+  );
+
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([
+    app.connect(serverTransport),
+    client.connect(clientTransport),
+  ]);
+
+  return { app, client };
+}
+
+async function createCursorConnectedPair(options?: CreateServerAppOptions) {
+  vi.mocked(detectAvailableClis).mockResolvedValue({
+    gemini: false,
+    codex: false,
+    claude: true,
+    opencode: false,
+    cursor: false,
+  });
+
+  const app = await createServerApp(TEST_CONFIG, undefined, options);
+  const client = new Client(
+    { name: 'Cursor', version: '1.0.0' },
+    {
+      capabilities: CURSOR_LIKE_TASK_CAPABILITIES,
     },
   );
 
@@ -95,6 +136,46 @@ describe('serverApp', () => {
 
     expect(askClaude?.execution).toEqual({ taskSupport: 'optional' });
     expect(helpTool?.execution).toBeUndefined();
+  });
+
+  it('lists Ask tools as task-required for Cursor clients', async () => {
+    ({ app, client } = await createCursorConnectedPair());
+
+    const result = await client.listTools();
+    const askClaude = result.tools.find((tool) => tool.name === 'Ask-Claude');
+    expect(askClaude?.execution).toEqual({ taskSupport: 'required' });
+  });
+
+  it('auto-creates a task when Cursor calls tools/call without task params on Ask tools', async () => {
+    ({ app, client } = await createCursorConnectedPair());
+    vi.mocked(executeCommand).mockResolvedValue('mock response');
+    await client.listTools();
+
+    const started = await client.request(
+      {
+        method: 'tools/call',
+        params: {
+          name: 'Ask-Claude',
+          arguments: { prompt: 'hello', model: 'claude-sonnet-4-6' },
+        },
+      },
+      CallOrCreateTaskResultSchema,
+    );
+
+    if (!('task' in started) || !started.task?.taskId) {
+      throw new Error('expected CreateTaskResult');
+    }
+    const taskId = started.task.taskId;
+
+    await vi.waitFor(async () => {
+      const st = await client.experimental.tasks.getTask(taskId);
+      expect(st.status).toBe('completed');
+    });
+
+    const finalResult = await client.experimental.tasks.getTaskResult(taskId, CallToolResultSchema);
+    expect(finalResult.isError).toBe(false);
+    expect(finalResult.content[0].type).toBe('text');
+    expect(finalResult.content[0].text).toContain('mock response');
   });
 
   it('returns a structured tool error when a sync Ask tool times out', async () => {

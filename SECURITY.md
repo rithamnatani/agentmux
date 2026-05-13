@@ -13,7 +13,7 @@ Only the latest minor release receives security patches.
 
 **Please do not open a public GitHub issue for security vulnerabilities.**
 
-Use [GitHub Private Vulnerability Reporting](https://github.com/osanoai/multicli/security/advisories/new) to submit a report. This ensures the details remain confidential until a fix is available.
+Use [GitHub Private Vulnerability Reporting](https://github.com/rithamnatani/agentmux/security/advisories/new) to submit a report. This ensures the details remain confidential until a fix is available.
 
 ### What to include
 

@@ -37,7 +37,7 @@ jobs:
           CURRENT=$(node -p "require('./package.json').version")
 
           # Check if this version is already published to npm
-          if npm view "@osanoai/multicli@$CURRENT" version >/dev/null 2>&1; then
+          if npm view "@rithamnatani/agentmux@$CURRENT" version >/dev/null 2>&1; then
             echo "action=bump" >> $GITHUB_OUTPUT
             echo "Version $CURRENT already on npm — will create bump PR"
           else

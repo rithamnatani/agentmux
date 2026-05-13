@@ -16,9 +16,9 @@ describe('config', () => {
     expect(config.logLevel).toBe('debug');
     expect(config.stderrLogLevel).toBe('error');
     expect(config.logPath).toBe(
-      path.join(os.homedir(), '.multicli', 'logs', 'multicli.log'),
+      path.join(os.homedir(), '.agentmux', 'logs', 'agentmux.log'),
     );
-    expect(config.serviceRootDir.toLowerCase()).toContain('multicli');
+    expect(config.serviceRootDir.toLowerCase()).toContain('agentmux');
     expect(config.serviceEnvPath).toContain(config.serviceRootDir);
     expect(config.serviceManifestPath).toBe(
       path.join(config.serviceRootDir, 'manifest.json'),
@@ -27,26 +27,26 @@ describe('config', () => {
 
   it('allows log path and stderr level overrides from the environment', () => {
     const config = loadConfig({
-      MULTICLI_LOG_PATH: '/tmp/custom-multicli.log',
-      MULTICLI_LOG_LEVEL: 'info',
-      MULTICLI_STDERR_LOG_LEVEL: 'silent',
+      AGENTMUX_LOG_PATH: '/tmp/custom-agentmux.log',
+      AGENTMUX_LOG_LEVEL: 'info',
+      AGENTMUX_STDERR_LOG_LEVEL: 'silent',
     });
 
-    expect(config.logPath).toBe('/tmp/custom-multicli.log');
+    expect(config.logPath).toBe('/tmp/custom-agentmux.log');
     expect(config.logLevel).toBe('info');
     expect(config.stderrLogLevel).toBe('silent');
   });
 
   it('parses HTTP and service configuration from the environment', () => {
     const config = loadConfig({
-      MULTICLI_TRANSPORT: 'http',
-      MULTICLI_HTTP_HOST: '127.0.0.1',
-      MULTICLI_HTTP_PORT: '40123',
-      MULTICLI_HTTP_PATH: 'custom-mcp',
-      MULTICLI_HTTP_AUTH_TOKEN: 'secret-token',
-      MULTICLI_HTTP_SESSION_IDLE_MS: '60000',
-      MULTICLI_SERVICE_ROOT_DIR: '/tmp/multicli-service',
-      MULTICLI_SERVICE_MANIFEST_PATH: '/tmp/multicli-service/custom-manifest.json',
+      AGENTMUX_TRANSPORT: 'http',
+      AGENTMUX_HTTP_HOST: '127.0.0.1',
+      AGENTMUX_HTTP_PORT: '40123',
+      AGENTMUX_HTTP_PATH: 'custom-mcp',
+      AGENTMUX_HTTP_AUTH_TOKEN: 'secret-token',
+      AGENTMUX_HTTP_SESSION_IDLE_MS: '60000',
+      AGENTMUX_SERVICE_ROOT_DIR: '/tmp/agentmux-service',
+      AGENTMUX_SERVICE_MANIFEST_PATH: '/tmp/agentmux-service/custom-manifest.json',
     });
 
     expect(config.transport).toBe('http');
@@ -55,17 +55,17 @@ describe('config', () => {
     expect(config.httpPath).toBe('/custom-mcp');
     expect(config.httpAuthToken).toBe('secret-token');
     expect(config.httpSessionIdleMs).toBe(60000);
-    expect(config.serviceRootDir).toBe('/tmp/multicli-service');
-    expect(config.serviceLogPath).toBe('/tmp/multicli-service/logs/service.log');
-    expect(config.serviceManifestPath).toBe('/tmp/multicli-service/custom-manifest.json');
+    expect(config.serviceRootDir).toBe('/tmp/agentmux-service');
+    expect(config.serviceLogPath).toBe('/tmp/agentmux-service/logs/service.log');
+    expect(config.serviceManifestPath).toBe('/tmp/agentmux-service/custom-manifest.json');
   });
 
   it('accepts the legacy runtime-path env var as a manifest-path alias', () => {
     const config = loadConfig({
-      MULTICLI_SERVICE_ROOT_DIR: '/tmp/multicli-service',
-      MULTICLI_SERVICE_RUNTIME_PATH: '/tmp/multicli-service/legacy-manifest.json',
+      AGENTMUX_SERVICE_ROOT_DIR: '/tmp/agentmux-service',
+      AGENTMUX_SERVICE_RUNTIME_PATH: '/tmp/agentmux-service/manifest-legacy.json',
     });
 
-    expect(config.serviceManifestPath).toBe('/tmp/multicli-service/legacy-manifest.json');
+    expect(config.serviceManifestPath).toBe('/tmp/agentmux-service/manifest-legacy.json');
   });
 });

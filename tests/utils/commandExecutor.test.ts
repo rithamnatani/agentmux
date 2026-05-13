@@ -238,9 +238,9 @@ describe('commandExecutor', () => {
   });
 
   it('logs subprocess lifecycle events while redacting sensitive command data', async () => {
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'multicli-command-'));
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'agentmux-command-'));
     try {
-      const logPath = path.join(dir, 'multicli.log');
+      const logPath = path.join(dir, 'agentmux.log');
       const logger = createLogger({
         filePath: logPath,
         fileLevel: 'debug',
@@ -284,7 +284,7 @@ describe('commandExecutor', () => {
       cwd: '/tmp/project-root',
       env: {
         PATH: '/custom/bin',
-        MULTICLI_SERVICE: '1',
+        AGENTMUX_SERVICE: '1',
       },
     });
     mock.emitStdout('help output');
@@ -299,7 +299,7 @@ describe('commandExecutor', () => {
         cwd: '/tmp/project-root',
         env: {
           PATH: '/custom/bin',
-          MULTICLI_SERVICE: '1',
+          AGENTMUX_SERVICE: '1',
         },
       }),
     );

@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFile, readdir, stat } from 'fs/promises';
+import path from 'path';
 import { z } from 'zod';
 import * as worktrunkIsolation from '../../src/utils/worktrunkIsolation.js';
 import {
@@ -6,19 +8,47 @@ import {
   classifyRouterTier,
   executeRouterTier,
   routerTierTools,
+  startDetachedRouterTier,
 } from '../../src/tools/ask-router.tool.js';
 import { toolRegistry, type UnifiedTool } from '../../src/tools/registry.js';
+import { getRunsDir } from '../../src/service/paths.js';
 
 const noIsolate = { isolate: false as const };
+
+async function findLatestRouterRecordByPrompt(prompt: string) {
+  const runsDir = getRunsDir();
+  const files = (await readdir(runsDir)).filter((file) => file.endsWith('.json'));
+  const stats = await Promise.all(files.map(async (file) => ({
+    file,
+    mtime: (await stat(path.join(runsDir, file))).mtimeMs,
+  })));
+  stats.sort((a, b) => b.mtime - a.mtime);
+  for (const entry of stats) {
+    const record = JSON.parse(await readFile(path.join(runsDir, entry.file), 'utf-8'));
+    if (record.kind === 'router' && record.prompt_tail === prompt) {
+      return record;
+    }
+  }
+  throw new Error(`Router record not found for prompt: ${prompt}`);
+}
+
+function inferCategoryFromToolName(name: string): UnifiedTool['category'] {
+  if (name === 'Ask-Gemini') return 'gemini';
+  if (name === 'Ask-Codex') return 'codex';
+  if (name === 'Ask-Cursor') return 'cursor';
+  if (name === 'Ask-OpenCode') return 'opencode';
+  if (name === 'Ask-Claude') return 'claude';
+  return 'utility';
+}
 
 function makeBackendTool(name: string, execute = vi.fn().mockResolvedValue(`${name} ok`)): UnifiedTool {
   return {
     name,
     description: name,
     zodSchema: z.object({ prompt: z.string(), model: z.string() }),
-    category: 'utility',
+    category: inferCategoryFromToolName(name),
     execute,
-  };
+  } as UnifiedTool;
 }
 
 describe('ask router tools', () => {
@@ -70,7 +100,11 @@ describe('ask router tools', () => {
     const result = await executeRouterTier('low', 'do a low task', undefined, noIsolate);
 
     expect(askOpenCode).toHaveBeenCalledWith(
-      expect.objectContaining({ prompt: expect.stringContaining('do a low task'), model: 'github-copilot/gpt-5-mini' }),
+      expect.objectContaining({
+        prompt: expect.stringContaining('do a low task'),
+        model: 'github-copilot/gpt-5-mini',
+        variant: 'xhigh',
+      }),
       undefined,
     );
     expect(result).toContain('Ask-Gemini');
@@ -93,6 +127,18 @@ describe('ask router tools', () => {
     expect(result).toContain('fallback result');
   });
 
+  it('falls back on model-not-found failures', async () => {
+    const askOpenCode = vi.fn().mockRejectedValue(new Error('Model not found: opencode/ring-2.6-1t. Did you mean: ring-2.6-1t-free?'));
+    const askGemini = vi.fn().mockResolvedValue('gemini fallback result');
+    toolRegistry.push(makeBackendTool('Ask-OpenCode', askOpenCode), makeBackendTool('Ask-Gemini', askGemini));
+
+    const result = await executeRouterTier('medium', 'implement this feature', undefined, noIsolate);
+
+    expect(askGemini).toHaveBeenCalledOnce();
+    expect(result).toContain('model_unavailable fallback');
+    expect(result).toContain('gemini fallback result');
+  });
+
   it('does not hide non-quota failures', async () => {
     const askGemini = vi.fn().mockRejectedValue(new Error('model rejected prompt'));
     const askOpenCode = vi.fn().mockResolvedValue('fallback result');
@@ -101,37 +147,50 @@ describe('ask router tools', () => {
       makeBackendTool('Ask-OpenCode', askOpenCode),
     );
 
-    await expect(executeRouterTier('trivial', 'hello', undefined, noIsolate)).rejects.toThrow('model rejected prompt');
+    await expect(executeRouterTier('trivial', 'hello', undefined, noIsolate)).rejects.toThrow(/router_run_id|model rejected prompt/);
     expect(askOpenCode).not.toHaveBeenCalled();
   });
 
-  it('uses Cursor Composer 2 as the third medium fallback', async () => {
+  it('uses Codex GPT-5.4 mini medium as the third medium fallback', async () => {
     const askOpenCode = vi.fn().mockRejectedValue(new Error('quota exceeded'));
     const askGemini = vi.fn().mockRejectedValue(new Error('rate limit exceeded'));
-    const askCursor = vi.fn().mockResolvedValue('cursor fallback result');
+    const askCodex = vi.fn().mockResolvedValue('codex fallback result');
     toolRegistry.push(
       makeBackendTool('Ask-OpenCode', askOpenCode),
       makeBackendTool('Ask-Gemini', askGemini),
-      makeBackendTool('Ask-Cursor', askCursor),
+      makeBackendTool('Ask-Codex', askCodex),
     );
 
     const result = await executeRouterTier('medium', 'implement this feature', undefined, noIsolate);
 
-    expect(askCursor).toHaveBeenCalledWith(
-      expect.objectContaining({ prompt: expect.stringContaining('implement this feature'), model: 'composer-2' }),
+    expect(askCodex).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: expect.stringContaining('implement this feature'), model: 'gpt-5.4-mini-medium' }),
       undefined,
     );
-    expect(result).toContain('Selected: Cursor Composer 2');
-    expect(result).toContain('cursor fallback result');
+    expect(result).toContain('Selected: Codex GPT-5.4 mini medium');
+    expect(result).toContain('codex fallback result');
+  });
+
+  it('uses Ring 2.6 1T free as the first medium candidate', async () => {
+    const askOpenCode = vi.fn().mockResolvedValue('ring result');
+    toolRegistry.push(makeBackendTool('Ask-OpenCode', askOpenCode));
+
+    const result = await executeRouterTier('medium', 'implement this feature', undefined, noIsolate);
+
+    expect(askOpenCode).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'opencode/ring-2.6-1t-free' }),
+      undefined,
+    );
+    expect(result).toContain('Selected: Ring 2.6 1T');
   });
 
   it('Ask-Subagent classifies then executes', async () => {
-    const askCursor = vi.fn().mockResolvedValue('cursor result');
-    toolRegistry.push(makeBackendTool('Ask-Cursor', askCursor));
+    const askCodex = vi.fn().mockResolvedValue('codex result');
+    toolRegistry.push(makeBackendTool('Ask-Codex', askCodex));
 
-    const result = await askSubagentTool.execute({ prompt: 'critical architecture review', isolate: false });
+    const result = await askSubagentTool.execute({ prompt: 'critical architecture review', isolate: false, detach: false });
 
-    expect(askCursor).toHaveBeenCalledWith(
+    expect(askCodex).toHaveBeenCalledWith(
       expect.objectContaining({
         prompt: expect.stringContaining('critical architecture review'),
         model: 'gpt-5.5-low',
@@ -181,11 +240,114 @@ describe('ask router tools', () => {
       }),
       expect.objectContaining({ cwd: '/tmp/router-wt' }),
     );
+    expect(askGemini.mock.calls[0]?.[0].prompt).toContain('/tmp/router-wt/AGENTMUX_HANDOFF.md');
+    const handoff = await readFile('/tmp/router-wt/AGENTMUX_HANDOFF.md', 'utf-8');
+    expect(handoff).toContain('# AgentMux Handoff');
+    expect(handoff).toContain('Cleanup after review');
 
     spy.mockRestore();
   });
 
-  it('with isolation on, sets Cursor workspace, trust, force, and cwd after quota fallback', async () => {
+  it('readonly mode prepends read-only instructions and records the router run', async () => {
+    const askGemini = vi.fn().mockResolvedValue('readonly result');
+    toolRegistry.push(makeBackendTool('Ask-Gemini', askGemini));
+
+    const result = await executeRouterTier('high', 'investigate this', undefined, {
+      isolate: false,
+      readonly: true,
+    });
+
+    expect(askGemini).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: expect.stringContaining('Router mode: investigate/read-only. Do not edit files.'),
+      }),
+      undefined,
+    );
+
+    const runId = result.match(/Router run: ([0-9a-f-]+)/)?.[1];
+    expect(runId).toBeTruthy();
+    const runRecord = JSON.parse(await readFile(path.join(getRunsDir(), `${runId}.json`), 'utf-8'));
+    expect(runRecord).toMatchObject({
+      kind: 'router',
+      status: 'completed',
+      mode: 'investigate',
+      selected: {
+        model: 'gemini-3.1-pro-preview',
+      },
+    });
+    expect(runRecord.recovery.inspect_run).toContain('Get-Run');
+  });
+
+  it('records selected candidate before a backend finishes', async () => {
+    let resolveBackend!: (value: string) => void;
+    const backendPromise = new Promise<string>((resolve) => {
+      resolveBackend = resolve;
+    });
+    const askGemini = vi.fn().mockReturnValue(backendPromise);
+    toolRegistry.push(makeBackendTool('Ask-Gemini', askGemini));
+
+    const prompt = `investigate this ${Date.now()}`;
+    const routerPromise = executeRouterTier('high', prompt, undefined, noIsolate);
+    await vi.waitFor(() => expect(askGemini).toHaveBeenCalledOnce());
+
+    const record = await findLatestRouterRecordByPrompt(prompt);
+    expect(record).toMatchObject({
+      kind: 'router',
+      status: 'running',
+      selected: {
+        model: 'gemini-3.1-pro-preview',
+      },
+    });
+
+    resolveBackend('done');
+    await expect(routerPromise).resolves.toContain('done');
+  });
+
+  it('starts a detached router run and returns before backend completion', async () => {
+    let resolveBackend!: (value: string) => void;
+    const backendPromise = new Promise<string>((resolve) => {
+      resolveBackend = resolve;
+    });
+    const askGemini = vi.fn().mockReturnValue(backendPromise);
+    toolRegistry.push(makeBackendTool('Ask-Gemini', askGemini));
+
+    const result = startDetachedRouterTier('high', `detached investigate ${Date.now()}`, undefined, noIsolate);
+
+    expect(result).toContain('Detached router run started:');
+    await vi.waitFor(() => expect(askGemini).toHaveBeenCalledOnce());
+
+    resolveBackend('detached done');
+    await vi.waitFor(async () => {
+      const runId = result.match(/started: ([0-9a-f-]+)/)?.[1];
+      expect(runId).toBeTruthy();
+      const record = JSON.parse(await readFile(path.join(getRunsDir(), `${runId}.json`), 'utf-8'));
+      expect(record).toMatchObject({
+        kind: 'router',
+        status: 'completed',
+        selected: {
+          model: 'gemini-3.1-pro-preview',
+        },
+      });
+    });
+  });
+
+  it('router tier tool detaches by default', async () => {
+    let resolveBackend!: (value: string) => void;
+    const backendPromise = new Promise<string>((resolve) => {
+      resolveBackend = resolve;
+    });
+    const askGemini = vi.fn().mockReturnValue(backendPromise);
+    toolRegistry.push(makeBackendTool('Ask-Gemini', askGemini));
+
+    const askHigh = routerTierTools.find((tool) => tool.name === 'Ask-High');
+    const result = await askHigh!.execute({ prompt: `default detach ${Date.now()}`, isolate: false });
+
+    expect(result).toContain('Detached router run started:');
+    await vi.waitFor(() => expect(askGemini).toHaveBeenCalledOnce());
+    resolveBackend('done');
+  });
+
+  it('with isolation on, sets Cursor workspace, trust, force, and cwd after quota fallback on high tier', async () => {
     const spy = vi.spyOn(worktrunkIsolation, 'ensureWtWorktreeForRouter').mockResolvedValue({
       worktreePath: '/tmp/router-wt',
       branch: 'router-test-branch',
@@ -237,10 +399,10 @@ describe('ask router tools', () => {
     );
   });
 
-  it('crucial tier falls back to gemini-3.1-pro-preview after Cursor quota failure', async () => {
-    const askCursor = vi.fn().mockRejectedValue(new Error('resource exhausted'));
+  it('crucial tier falls back to gemini-3.1-pro-preview after Codex quota failure', async () => {
+    const askCodex = vi.fn().mockRejectedValue(new Error('resource exhausted'));
     const askGemini = vi.fn().mockResolvedValue('gemini ok');
-    toolRegistry.push(makeBackendTool('Ask-Cursor', askCursor), makeBackendTool('Ask-Gemini', askGemini));
+    toolRegistry.push(makeBackendTool('Ask-Codex', askCodex), makeBackendTool('Ask-Gemini', askGemini));
 
     const result = await executeRouterTier('crucial', 'critical production security review', undefined, noIsolate);
 
@@ -251,7 +413,7 @@ describe('ask router tools', () => {
     expect(result).toContain('gemini-3.1-pro-preview');
   });
 
-  it('with isolation on, third medium candidate passes workspace, trust, and force to Cursor', async () => {
+  it('with isolation on, third medium candidate runs Codex in the worktree cwd', async () => {
     const spy = vi.spyOn(worktrunkIsolation, 'ensureWtWorktreeForRouter').mockResolvedValue({
       worktreePath: '/tmp/router-wt-medium',
       branch: 'router-medium-branch',
@@ -259,21 +421,18 @@ describe('ask router tools', () => {
     });
     const askOpenCode = vi.fn().mockRejectedValue(new Error('quota exceeded'));
     const askGemini = vi.fn().mockRejectedValue(new Error('rate limit exceeded'));
-    const askCursor = vi.fn().mockResolvedValue('cursor ok');
+    const askCodex = vi.fn().mockResolvedValue('codex ok');
     toolRegistry.push(
       makeBackendTool('Ask-OpenCode', askOpenCode),
       makeBackendTool('Ask-Gemini', askGemini),
-      makeBackendTool('Ask-Cursor', askCursor),
+      makeBackendTool('Ask-Codex', askCodex),
     );
 
     await executeRouterTier('medium', 'implement this feature', undefined, { isolate: true });
 
-    expect(askCursor).toHaveBeenCalledWith(
+    expect(askCodex).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'composer-2',
-        workspace: '/tmp/router-wt-medium',
-        trust: true,
-        force: true,
+        model: 'gpt-5.4-mini-medium',
         prompt: expect.stringMatching(/Worktree path: \/tmp\/router-wt-medium/),
       }),
       expect.objectContaining({ cwd: '/tmp/router-wt-medium' }),
@@ -282,28 +441,54 @@ describe('ask router tools', () => {
     spy.mockRestore();
   });
 
-  it('with isolation on, crucial tier passes trust, force, and workspace to Cursor on first attempt', async () => {
+  it('with isolation on, crucial tier runs Codex first in the worktree cwd', async () => {
     const spy = vi.spyOn(worktrunkIsolation, 'ensureWtWorktreeForRouter').mockResolvedValue({
       worktreePath: '/tmp/router-wt-crucial',
       branch: 'router-crucial-branch',
       gitTopLevel: '/repo',
     });
-    const askCursor = vi.fn().mockRejectedValue(new Error('quota exceeded'));
+    const askCodex = vi.fn().mockRejectedValue(new Error('quota exceeded'));
     const askGemini = vi.fn().mockResolvedValue('gemini ok');
-    toolRegistry.push(makeBackendTool('Ask-Cursor', askCursor), makeBackendTool('Ask-Gemini', askGemini));
+    toolRegistry.push(makeBackendTool('Ask-Codex', askCodex), makeBackendTool('Ask-Gemini', askGemini));
 
     await executeRouterTier('crucial', 'critical production incident', undefined, { isolate: true });
 
-    expect(askCursor).toHaveBeenCalledWith(
+    expect(askCodex).toHaveBeenCalledWith(
       expect.objectContaining({
         model: 'gpt-5.5-low',
-        workspace: '/tmp/router-wt-crucial',
-        trust: true,
-        force: true,
+        prompt: expect.stringMatching(/Worktree path: \/tmp\/router-wt-crucial/),
       }),
       expect.objectContaining({ cwd: '/tmp/router-wt-crucial' }),
     );
 
     spy.mockRestore();
+  });
+
+  it('when host is Cursor, high tier skips Cursor fallback after gemini fails', async () => {
+    const askGemini = vi.fn().mockRejectedValue(new Error('quota exceeded'));
+    const askCursor = vi.fn().mockResolvedValue('cursor ok');
+    toolRegistry.push(makeBackendTool('Ask-Gemini', askGemini), makeBackendTool('Ask-Cursor', askCursor));
+
+    await expect(executeRouterTier('high', 'task', { clientName: 'Cursor' }, noIsolate)).rejects.toThrow(
+      /No available router candidate/,
+    );
+    expect(askCursor).not.toHaveBeenCalled();
+  });
+
+  it('skips the host client own CLI in the router chain', async () => {
+    const askCodex = vi.fn().mockResolvedValue('should not run');
+    const askGemini = vi.fn().mockResolvedValue('gemini ok');
+    toolRegistry.push(makeBackendTool('Ask-Codex', askCodex), makeBackendTool('Ask-Gemini', askGemini));
+
+    const result = await executeRouterTier(
+      'crucial',
+      'critical production security review',
+      { clientName: 'codex-mcp-client' },
+      noIsolate,
+    );
+
+    expect(askCodex).not.toHaveBeenCalled();
+    expect(askGemini).toHaveBeenCalled();
+    expect(result).toContain('excluded for host MCP client');
   });
 });

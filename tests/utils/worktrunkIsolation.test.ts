@@ -22,6 +22,7 @@ describe('worktrunkIsolation', () => {
     expect(p).toContain('Git branch: my-branch');
     expect(p).toContain('---');
     expect(p).toContain('guardrail');
+    expect(p).not.toContain('AGENTMUX_HANDOFF');
   });
 
   it('resolveWorktreePathForBranch reads path from wt list json', async () => {
@@ -63,7 +64,7 @@ describe('worktrunkIsolation', () => {
 
     const r = await ensureWtWorktreeForRouter({ startCwd: '/start' });
     expect(r.gitTopLevel).toBe('/top');
-    expect(r.branch).toMatch(/^multicli-router-[0-9a-f]+$/);
+    expect(r.branch).toMatch(/^agentmux-router-[0-9a-f]+$/);
     expect(r.worktreePath).toBe('/wt-ephemeral');
 
     const wtSwitch = vi.mocked(executeCommand).mock.calls.find(

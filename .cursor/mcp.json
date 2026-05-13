@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "Multi-CLI": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/home/rthm/dev/multicli/dist/index.js"]
+    }
+  }
+}

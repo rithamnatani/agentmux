@@ -8,6 +8,8 @@ export interface ToolExecutionContext {
   onProgress?: (newOutput: string) => void;
   timeoutMs?: number;
   killGraceMs?: number;
+  /** MCP host client from initialize (used to avoid delegating to the same CLI category as the caller). */
+  clientName?: string;
   /**
    * When true, exit code 0 is treated as success even if stdout is empty while stderr has content.
    * Used for CLIs like `wt switch` that may print only to stderr on success.
